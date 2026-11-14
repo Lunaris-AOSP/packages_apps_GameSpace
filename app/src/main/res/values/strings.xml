@@ -158,6 +158,9 @@
     <string name="mapper_map_controls">Map controls</string>
 
     <!-- Content Descriptions (Accessibility) -->
+    <string name="cd_start_recording">Start screen recording</string>
+    <string name="cd_stop_recording">Stop screen recording</string>
+    <string name="cd_cancel_recording">Cancel screen recording countdown</string>
     <string name="cd_reject">Reject</string>
     <string name="cd_accept">Accept</string>
     <string name="cd_caller_photo">Caller photo</string>

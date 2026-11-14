@@ -112,6 +112,8 @@ class GameSidebar(
     private val showFpsState = mutableStateOf(false)
     private val fpsTextState = mutableStateOf("")
     private val isLockedState = mutableStateOf(false)
+    private val isRecordingState = mutableStateOf(false)
+    private val isRecordingStartingState = mutableStateOf(false)
     private val isIdleState = mutableStateOf(true)
     private val collapseRequestState = mutableIntStateOf(0)
     private var pillExpanded = false
@@ -131,7 +133,16 @@ class GameSidebar(
     }
 
     private val recordingListener = object : AxPlatformClient.Listener() {
-        override fun onStateChanged(key: String, state: Bundle) {}
+        override fun onStateChanged(key: String, state: Bundle) {
+            if (key == AxPlatformClient.FEATURE_SCREEN_RECORD) {
+                updateRecordingState(state)
+            }
+        }
+    }
+
+    private fun updateRecordingState(state: Bundle) {
+        isRecordingState.value = state.getBoolean("active", false)
+        isRecordingStartingState.value = state.getBoolean("starting", false)
     }
 
     fun onCreate() {
@@ -151,6 +162,8 @@ class GameSidebar(
                                 showFps = showFpsState.value,
                                 fpsText = fpsTextState.value,
                                 isLocked = isLockedState.value,
+                                isRecording = isRecordingState.value,
+                                isRecordingStarting = isRecordingStartingState.value,
                                 isIdle = isIdleState.value,
                                 idleAlpha = (appSettings.iconIdleAlpha / 100f).coerceAtLeast(0.05f),
                                 dockedOnLeft = dockedOnLeftState.value,
@@ -166,6 +179,14 @@ class GameSidebar(
                                     appSettings.showFps = showFpsState.value
                                     updateFpsTracking()
                                     scheduleIdle()
+                                },
+                                onToggleRecording = {
+                                    handler.post {
+                                        collapseVerticalPill()
+                                        setPillExpanded(false)
+                                        platform.toggle(AxPlatformClient.FEATURE_SCREEN_RECORD)
+                                        scheduleIdle()
+                                    }
                                 },
                                 pillExpanded = pillExpandedState.value,
                                 barTopPx = barTopState.intValue,
@@ -216,10 +237,14 @@ class GameSidebar(
     }
 
     fun onGameStart(packageName: String) {
+        shouldClose = false
+        collapseVerticalPill()
+        setPillExpanded(false)
         if (BuildFlags.MAPPER_ENABLED) {
             mapperController.onGameStart(packageName)
         }
         platform.addListener(recordingListener)
+        updateRecordingState(platform.getState(AxPlatformClient.FEATURE_SCREEN_RECORD))
         handler.post {
             if (!::gameBarView.isInitialized) return@post
             runCatching {

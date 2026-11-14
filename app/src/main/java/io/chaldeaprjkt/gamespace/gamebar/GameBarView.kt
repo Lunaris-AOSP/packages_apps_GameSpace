@@ -53,12 +53,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.SceneTransitionLayout
 import com.android.compose.animation.scene.SwipeDetector
@@ -78,6 +79,8 @@ fun GameBarView(
     showFps: Boolean,
     fpsText: String,
     isLocked: Boolean,
+    isRecording: Boolean,
+    isRecordingStarting: Boolean,
     isIdle: Boolean,
     idleAlpha: Float,
     dockedOnLeft: Boolean,
@@ -88,6 +91,7 @@ fun GameBarView(
     pillExpanded: Boolean,
     barTopPx: Int,
     onToggleFps: () -> Unit,
+    onToggleRecording: () -> Unit,
     onExpanded: () -> Unit,
     onCollapsed: () -> Unit,
     collapseRequestKey: Int,
@@ -168,9 +172,6 @@ fun GameBarView(
             )
         }
 
-    val density = LocalDensity.current
-    val barTopDp = with(density) { barTopPx.toDp() }
-
     val sceneContent = @Composable {
         SceneTransitionLayout(
             state = state,
@@ -193,10 +194,13 @@ fun GameBarView(
             scene(GameBarScenes.VerticalPill) {
                 VerticalPill(
                     isLocked = isLocked,
+                    isRecording = isRecording,
+                    isRecordingStarting = isRecordingStarting,
                     mapperEnabled = mapperEnabled,
                     dockedOnLeft = dockedOnLeft,
                     showFps = showFps,
                     onToggleFps = onToggleFps,
+                    onToggleRecording = onToggleRecording,
                     onShowPanel = onShowPanel,
                     onToggleLock = onToggleLock,
                     onMapControls = onMapControls,
@@ -207,26 +211,31 @@ fun GameBarView(
     }
 
     if (pillExpanded) {
-        val dismissAlignment = if (dockedOnLeft) Alignment.TopStart else Alignment.TopEnd
-        Box(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) {
-                        state.setTargetScene(GameBarScenes.Pill, scope)
-                        onCollapsed()
-                    },
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = barTopDp),
-                contentAlignment = dismissAlignment,
-            ) {
+        Layout(
+            modifier = Modifier.fillMaxSize(),
+            content = {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) {
+                            state.setTargetScene(GameBarScenes.Pill, scope)
+                            onCollapsed()
+                        },
+                )
                 sceneContent()
+            },
+        ) { measurables, constraints ->
+            val dismiss = measurables[0].measure(constraints)
+            val pill = measurables[1].measure(constraints.copy(minWidth = 0, minHeight = 0))
+            // Measure the bar so minimum touch targets and optional buttons fit on screen.
+            val pillTop = barTopPx.coerceIn(0, (constraints.maxHeight - pill.height).coerceAtLeast(0))
+            val pillStart = if (dockedOnLeft) 0 else constraints.maxWidth - pill.width
+            layout(constraints.maxWidth, constraints.maxHeight) {
+                dismiss.place(0, 0)
+                pill.placeRelative(pillStart, pillTop)
             }
         }
     } else {
@@ -305,10 +314,13 @@ private fun PillTab(
 @Composable
 private fun VerticalPill(
     isLocked: Boolean,
+    isRecording: Boolean,
+    isRecordingStarting: Boolean,
     mapperEnabled: Boolean,
     dockedOnLeft: Boolean,
     showFps: Boolean,
     onToggleFps: () -> Unit,
+    onToggleRecording: () -> Unit,
     onShowPanel: () -> Unit,
     onToggleLock: () -> Unit,
     onMapControls: () -> Unit,
@@ -346,6 +358,26 @@ private fun VerticalPill(
                 painter = painterResource(R.drawable.materialsymbols_ic_dashboard_rounded_filled),
                 contentDescription = null,
                 tint = Color.White,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        IconButton(
+            onClick = onToggleRecording,
+            modifier = Modifier.size(PILL_BUTTON_SIZE_DP.dp),
+        ) {
+            Icon(
+                painter = painterResource(
+                    if (isRecording || isRecordingStarting) R.drawable.ic_action_stop_recording
+                    else R.drawable.ic_action_record
+                ),
+                contentDescription = stringResource(
+                    when {
+                        isRecordingStarting -> R.string.cd_cancel_recording
+                        isRecording -> R.string.cd_stop_recording
+                        else -> R.string.cd_start_recording
+                    }
+                ),
+                tint = if (isRecording || isRecordingStarting) Color(0xFFFF5252) else Color.White,
                 modifier = Modifier.size(20.dp),
             )
         }
