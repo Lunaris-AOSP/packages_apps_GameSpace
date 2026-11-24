@@ -336,6 +336,9 @@ private fun OptionsPage(
             2 to stringResource(R.string.ringer_mode_normal),
             3 to stringResource(R.string.ringer_mode_no_change),
         )
+    val refreshRates =
+        listOf(0 to stringResource(R.string.refresh_rate_lock_none)) +
+            viewModel.refreshRates.map { it to stringResource(R.string.refresh_rate_lock_entry, it) }
     val quickStartCount = viewModel.quickStartApps.split(',').count { it.isNotBlank() }
     LazyColumn(
         state = listState,
@@ -394,6 +397,16 @@ private fun OptionsPage(
                     viewModel.noAutoBrightness,
                     viewModel::updateNoAutoBrightness,
                 )
+                if (viewModel.refreshRates.size > 1) {
+                    SettingsAction(
+                        stringResource(R.string.refresh_rate_lock_title),
+                        (refreshRates.firstOrNull { it.first == viewModel.refreshRateLock }
+                                ?: refreshRates.first())
+                            .second,
+                    ) {
+                        choice = "refresh_rate"
+                    }
+                }
                 SettingsToggle(
                     stringResource(R.string.stay_awake_title),
                     stringResource(R.string.stay_awake_summary),
@@ -498,6 +511,15 @@ private fun OptionsPage(
                 ringers,
                 viewModel.ringerMode,
                 viewModel::updateRingerMode,
+            ) {
+                choice = null
+            }
+        "refresh_rate" ->
+            SettingsChoiceDialog(
+                stringResource(R.string.refresh_rate_lock_title),
+                refreshRates,
+                viewModel.refreshRateLock,
+                viewModel::updateRefreshRateLock,
             ) {
                 choice = null
             }

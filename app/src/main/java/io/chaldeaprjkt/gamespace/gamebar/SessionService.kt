@@ -68,6 +68,7 @@ class SessionService : Hilt_SessionService() {
     private lateinit var platform: AxPlatformClient
     private lateinit var crosshairController: CrosshairController
     private lateinit var musicController: MusicController
+    private lateinit var refreshRateLock: RefreshRateLock
 
     private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key != null && (
@@ -91,6 +92,10 @@ class SessionService : Hilt_SessionService() {
                 // Force state reset so card hides when disabled
                 musicController.hasActiveMedia.value = false
             }
+        }
+
+        if (key == AppSettings.KEY_REFRESH_RATE_LOCK) {
+            refreshRateLock.apply(appSettings.refreshRateLock)
         }
 
         if (key == AppSettings.KEY_FPS_GRAPH_ENABLED || key == AppSettings.KEY_SHOW_FPS) {
@@ -121,6 +126,7 @@ class SessionService : Hilt_SessionService() {
 
         crosshairController = CrosshairController(this, windowManager, appSettings)
         musicController = MusicController(this)
+        refreshRateLock = RefreshRateLock(this, windowManager)
         performance = SessionPerformanceMonitor(this)
 
         mapperController = MapperController(
@@ -190,6 +196,8 @@ class SessionService : Hilt_SessionService() {
         
         applyAutoDnd()
 
+        refreshRateLock.apply(appSettings.refreshRateLock)
+
         appSettings.activeGamePackage = packageName
         val crosshairTile = tileRepository.allAvailableTiles.find { it.id == "crosshair" } as? ToggleableTile
         crosshairTile?.state?.value = appSettings.crosshairEnabled
@@ -218,6 +226,7 @@ class SessionService : Hilt_SessionService() {
         musicController.unregister()
 
         sidebar.onGameLeave()
+        refreshRateLock.release()
         session.unregister()
         callListener.destroy()
         restoreAutoDnd()

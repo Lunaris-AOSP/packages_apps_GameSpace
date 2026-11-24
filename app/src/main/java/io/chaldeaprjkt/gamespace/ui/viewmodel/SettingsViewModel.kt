@@ -34,6 +34,7 @@ import io.chaldeaprjkt.gamespace.data.GameConfig
 import io.chaldeaprjkt.gamespace.data.GameOptimizationManager
 import io.chaldeaprjkt.gamespace.data.SystemSettings
 import io.chaldeaprjkt.gamespace.data.UserGame
+import io.chaldeaprjkt.gamespace.gamebar.RefreshRateLock
 import io.chaldeaprjkt.gamespace.utils.GameModeUtils
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -128,6 +129,8 @@ constructor(
 
     val hasVibrator = context.getSystemService(Vibrator::class.java)?.hasVibrator() == true
 
+    val refreshRates: List<Int> = RefreshRateLock.availableRates(context)
+
     var autoGameDetect by mutableStateOf(systemSettings.autoGameDetect)
         private set
 
@@ -135,6 +138,9 @@ constructor(
         private set
 
     var noPulseBassHaptics by mutableStateOf(appSettings.noPulseBassHaptics)
+        private set
+
+    var refreshRateLock by mutableIntStateOf(appSettings.refreshRateLock)
         private set
 
     var memoryManagement by mutableStateOf(gameOptimization.isMemoryManagementEnabled)
@@ -210,6 +216,7 @@ constructor(
         autoGameDetect = systemSettings.autoGameDetect
         lockGesture = appSettings.lockGesture
         noPulseBassHaptics = appSettings.noPulseBassHaptics
+        refreshRateLock = appSettings.refreshRateLock
         memoryManagement = gameOptimization.isMemoryManagementEnabled
         cacheManagement = gameOptimization.isCacheManagementEnabled
     }
@@ -227,6 +234,11 @@ constructor(
     fun updateNoPulseBassHaptics(disabled: Boolean) {
         appSettings.noPulseBassHaptics = disabled
         noPulseBassHaptics = disabled
+    }
+
+    fun updateRefreshRateLock(rate: Int) {
+        appSettings.refreshRateLock = rate
+        refreshRateLock = rate
     }
 
     fun updateMemoryManagement(enabled: Boolean) {
