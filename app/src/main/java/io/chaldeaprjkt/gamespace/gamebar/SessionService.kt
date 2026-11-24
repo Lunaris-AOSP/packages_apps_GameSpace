@@ -95,6 +95,7 @@ class SessionService : Hilt_SessionService() {
         }
 
         if (key == AppSettings.KEY_REFRESH_RATE_LOCK) {
+            tileRepository.syncRefreshRateLock()
             refreshRateLock.apply(appSettings.refreshRateLock)
         }
 
@@ -201,6 +202,7 @@ class SessionService : Hilt_SessionService() {
         appSettings.activeGamePackage = packageName
         val crosshairTile = tileRepository.allAvailableTiles.find { it.id == "crosshair" } as? ToggleableTile
         crosshairTile?.state?.value = appSettings.crosshairEnabled
+        tileRepository.syncRefreshRateLock()
 
         tileRepository.isMusicPlayerVisible.value = appSettings.musicPlayerEnabled
         if (appSettings.musicPlayerEnabled) {

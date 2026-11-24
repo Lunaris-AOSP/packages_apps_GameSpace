@@ -33,6 +33,7 @@ import com.android.axion.platform.AxPlatformClient
 import io.chaldeaprjkt.gamespace.R
 import io.chaldeaprjkt.gamespace.data.AppSettings
 import io.chaldeaprjkt.gamespace.data.SystemSettings
+import io.chaldeaprjkt.gamespace.gamebar.RefreshRateLock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -92,6 +93,36 @@ class PlatformTile(
         activeState.value = state.getBoolean("active", false)
         val newLabel = AxPlatformClient.getLabel(state)
         if (!newLabel.isNullOrBlank()) labelState.value = newLabel
+    }
+}
+
+class RefreshRateTile(
+    override val id: String,
+    override val icon: Int,
+    private val rates: List<Int>,
+    private val labelFor: (Int) -> String,
+    initial: Int,
+    private val setter: (Int) -> Unit,
+) : TileAction {
+    private val rateState = mutableStateOf(0)
+
+    init {
+        sync(initial)
+    }
+
+    override val label: String get() = labelFor(rateState.value)
+    override val isEnabled: Boolean get() = rateState.value != 0
+    @Composable override fun observeEnabled(): State<Boolean> = rememberUpdatedState(rateState.value != 0)
+
+    fun sync(rate: Int) {
+        rateState.value = if (rate in rates) rate else 0
+    }
+
+    override fun toggle() {
+        val cycle = listOf(0) + rates
+        val next = cycle[(cycle.indexOf(rateState.value) + 1) % cycle.size]
+        rateState.value = next
+        setter(next)
     }
 }
 
@@ -157,6 +188,10 @@ class TileRepository @Inject constructor(
 
     fun dispose() {
         platform.removeListener(platformListener)
+    }
+
+    fun syncRefreshRateLock() {
+        defaultTiles.filterIsInstance<RefreshRateTile>().forEach { it.sync(appSettings.refreshRateLock) }
     }
 
     fun setBrightnessEnabled(enabled: Boolean) {
@@ -472,6 +507,23 @@ class TileRepository @Inject constructor(
                 }
             )
         )
+
+        val rates = RefreshRateLock.availableRates(context)
+        if (rates.size > 1) {
+            add(
+                RefreshRateTile(
+                    id = "refresh_rate_lock",
+                    icon = R.drawable.materialsymbols_ic_60fps_select_rounded_filled,
+                    rates = rates,
+                    labelFor = {
+                        if (it == 0) context.getString(R.string.tile_refresh_rate_lock)
+                        else context.getString(R.string.refresh_rate_lock_entry, it)
+                    },
+                    initial = appSettings.refreshRateLock,
+                    setter = { appSettings.refreshRateLock = it }
+                )
+            )
+        }
 
         if (SystemProperties.getBoolean("persist.sys.ax_touch_boost", false)) {
             val touchBoostState = mutableStateOf(
