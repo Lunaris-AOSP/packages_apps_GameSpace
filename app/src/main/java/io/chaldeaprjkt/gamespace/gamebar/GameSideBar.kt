@@ -39,6 +39,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -47,8 +48,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.*
@@ -149,7 +151,7 @@ class GameSidebar(
         gameBarView = ComposeView(context).apply {
             repeatWhenAttached {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
-                    setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+                    setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
                     setContent {
                         CompositionLocalProvider(
                             LocalOnBackPressedDispatcherOwner provides noOpBackDispatcherOwner,
@@ -158,7 +160,12 @@ class GameSidebar(
                             colorScheme = dynamicDarkColorScheme(context),
                             motionScheme = MotionScheme.expressive(),
                         ) {
+                            val expanded = pillExpandedState.value
+                            val apps = remember(expanded) {
+                                if (expanded) getQuickStartApps(context) else emptyList()
+                            }
                             GameBarView(
+                                apps = apps,
                                 showFps = showFpsState.value,
                                 fpsText = fpsTextState.value,
                                 isLocked = isLockedState.value,
@@ -188,18 +195,22 @@ class GameSidebar(
                                         scheduleIdle()
                                     }
                                 },
-                                pillExpanded = pillExpandedState.value,
+                                pillExpanded = expanded,
                                 barTopPx = barTopState.intValue,
                                 onExpanded = { handler.post { setPillExpanded(true) } },
                                 onCollapsed = {
-                                    handler.post { setPillExpanded(false) }
-                                    scheduleIdle()
+                                    handler.post {
+                                        if (pillExpanded) {
+                                            setPillExpanded(false)
+                                            scheduleIdle()
+                                        }
+                                    }
                                 },
                                 collapseRequestKey = collapseRequestState.intValue,
                                 onDragStart = {
                                     val loc = IntArray(2)
                                     gameBarView.getLocationOnScreen(loc)
-                                    gameBarLayoutParam.gravity = Gravity.TOP or Gravity.START
+                                    gameBarLayoutParam.gravity = Gravity.TOP or Gravity.LEFT
                                     gameBarLayoutParam.x = loc[0]
                                     gameBarLayoutParam.y = loc[1]
                                     runCatching { wm.updateViewLayout(gameBarView, gameBarLayoutParam) }
@@ -281,19 +292,24 @@ class GameSidebar(
     fun onConfigurationChanged(newConfig: Configuration) {
         mapperController.onConfigurationChanged(newConfig)
         updateScreenMetrics()
-        forceRemovePanel()
-        if (gameBarView.visibility != View.VISIBLE) {
-            handler.removeCallbacks(firstPaint)
-            handler.postDelayed({ firstPaint.run() }, 100)
-        } else {
-            dockGameBar()
-            runCatching { wm.updateViewLayout(gameBarView, gameBarLayoutParam) }
+        when {
+            pillExpanded -> barTopState.intValue = barTopState.intValue.coerceIn(safeArea, safeHeight)
+            panelShowing || gameBarView.visibility == View.VISIBLE -> {
+                dockGameBar()
+                runCatching { wm.updateViewLayout(gameBarView, gameBarLayoutParam) }
+            }
+            else -> {
+                handler.removeCallbacks(firstPaint)
+                handler.postDelayed(firstPaint, 100)
+            }
         }
         danmakuService.updateConfiguration(newConfig)
     }
 
     private fun showPanel() {
         if (panelShowing) return
+        collapseVerticalPill()
+        setPillExpanded(false)
         panelShowing = true
         panelDismissing.value = false
         handler.removeCallbacks(idleRunnable)
@@ -312,8 +328,7 @@ class GameSidebar(
             wm.addView(pv, panelLayoutParam)
             gameBarView.visibility = View.GONE
         } catch (_: Exception) {
-            brightnessInteractor.dispose()
-            panelShowing = false
+            removePanelAndRestoreCircle()
         }
     }
 
@@ -321,7 +336,7 @@ class GameSidebar(
         panelDismissing.value = true
     }
 
-    private fun removePanelAndRestoreCircle() {
+    private fun removePanelAndRestoreCircle(animateGameBar: Boolean = false) {
         if (!panelShowing) return
         panelShowing = false
 
@@ -338,36 +353,38 @@ class GameSidebar(
         }
 
         if (!shouldClose) {
+            if (animateGameBar) {
+                gameBarView.animate().cancel()
+                gameBarView.alpha = 0f
+            }
             gameBarView.visibility = View.VISIBLE
+            if (animateGameBar) gameBarView.animate().alpha(1f).setDuration(150).start()
             scheduleIdle()
         }
     }
 
     private fun forceRemovePanel() {
         if (!panelShowing) return
-        panelShowing = false
         panelDismissing.value = true
-
-        brightnessInteractor.dispose()
-
-        panelView?.let { pv ->
-            runCatching { wm.removeViewImmediate(pv) }
-            panelView = null
-        }
-        if (::gameBarView.isInitialized) gameBarView.visibility = View.VISIBLE
+        removePanelAndRestoreCircle()
     }
 
     private fun createPanelView(): ComposeView {
-        return ComposeView(context).apply {
+        val view = ComposeView(context)
+        return view.apply {
             repeatWhenAttached {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
-                    setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+                    setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
                     setContent {
                         MaterialExpressiveTheme(
                             colorScheme = dynamicDarkColorScheme(context),
                             motionScheme = MotionScheme.expressive(),
                         ) {
-                            PanelContent()
+                            PanelContent {
+                                if (panelView === view) {
+                                    removePanelAndRestoreCircle(animateGameBar = true)
+                                }
+                            }
                         }
                     }
                 }
@@ -376,106 +393,84 @@ class GameSidebar(
     }
 
     @Composable
-    private fun PanelContent() {
+    private fun PanelContent(onDismissed: () -> Unit) {
         val apps = remember { getQuickStartApps(context) }
         val dismissing by panelDismissing
-
-        var entered by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { entered = true }
-
-        val show = entered && !dismissing
+        val visibility = remember { MutableTransitionState(false) }
+        visibility.targetState = !dismissing
+        val transition = rememberTransition(visibility, label = "panel")
         val slideSign = if (circleOnLeft) -1f else 1f
 
-        val slideOffset by animateFloatAsState(
-            targetValue = if (show) 0f else slideSign * 400f,
-            animationSpec = tween(
-                durationMillis = if (show) 350 else 250,
-                easing = if (show) FastOutSlowInEasing else FastOutLinearInEasing,
-            ),
-            label = "panel_slide",
-            finishedListener = {
-                if (dismissing) handler.post { removePanelAndRestoreCircle() }
+        val panelMotion by transition.animateFloat(
+            transitionSpec = {
+                if (targetState) tween(350) else tween(PANEL_EXIT_DURATION_MS)
             },
-        )
+            label = "motion",
+        ) { if (it) 1f else 0f }
+        val panelAlpha by transition.animateFloat(
+            transitionSpec = {
+                if (targetState) tween(280) else tween(PANEL_EXIT_DURATION_MS)
+            },
+            label = "alpha",
+        ) { if (it) 1f else 0f }
 
-        val panelAlpha by animateFloatAsState(
-            targetValue = if (show) 1f else 0f,
-            animationSpec = tween(if (show) 280 else 180),
-            label = "panel_alpha",
-        )
-
-        val panelScale by animateFloatAsState(
-            targetValue = if (show) 1f else 0.88f,
-            animationSpec = tween(
-                durationMillis = if (show) 350 else 220,
-                easing = if (show) FastOutSlowInEasing else FastOutLinearInEasing,
-            ),
-            label = "panel_scale",
-        )
-
-        val density = LocalDensity.current
-        val barTopPx = gameBarLayoutParam.y
-        val barTopDp = with(density) { barTopPx.toDp() }
-        val navBottomDp = with(density) {
-            context.resources.getDimensionPixelSize(
-                com.android.internal.R.dimen.navigation_bar_height
-            ).toDp()
+        val exitFinished = dismissing && visibility.isIdle
+        LaunchedEffect(exitFinished) {
+            if (exitFinished) {
+                withFrameNanos { }
+                onDismissed()
+            }
         }
-        val screenHeightDp = with(density) { safeHeight.toDp() }
-        val spaceBelow = (screenHeightDp - barTopDp - navBottomDp - 16.dp).coerceAtLeast(0.dp)
-        val spaceAbove = (barTopDp - navBottomDp - 16.dp).coerceAtLeast(0.dp)
-        val bottomAligned = spaceBelow < 240.dp && spaceAbove > spaceBelow
-        val panelMaxHeight = (if (bottomAligned) spaceAbove else spaceBelow).coerceIn(240.dp, 520.dp)
-        val alignment = when {
-            bottomAligned && circleOnLeft -> Alignment.BottomStart
-            bottomAligned && !circleOnLeft -> Alignment.BottomEnd
-            !bottomAligned && circleOnLeft -> Alignment.TopStart
-            else -> Alignment.TopEnd
-        }
-        val transformOriginX = if (circleOnLeft) 0f else 1f
-        val transformOriginY = if (bottomAligned) 1f else 0f
 
-        Box(
+        val railAtStart = circleOnLeft == (LocalLayoutDirection.current == LayoutDirection.Ltr)
+        val alignment = if (railAtStart) Alignment.CenterStart else Alignment.CenterEnd
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                ) { if (!dismissing) requestDismissPanel() },
+                ) { if (!dismissing) requestDismissPanel() }
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(8.dp),
             contentAlignment = alignment,
         ) {
-            val edgePadding = if (bottomAligned) navBottomDp + 8.dp else barTopDp
-            Box(
+            val panelMaxHeight = maxHeight
+            val showAppRail = apps.isNotEmpty() && maxWidth >= 302.dp
+            val appRailWidth = if (showAppRail) 62.dp else 0.dp
+            val panelWidth = (maxWidth - appRailWidth).coerceAtMost(348.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier
-                    .padding(
-                        start = 12.dp,
-                        end = 12.dp,
-                        top = if (!bottomAligned) edgePadding else 0.dp,
-                        bottom = if (bottomAligned) edgePadding else 0.dp,
-                    )
                     .graphicsLayer {
-                        translationX = slideOffset
+                        val progress = panelMotion
+                        translationX = size.width * slideSign * (1f - progress)
                         alpha = panelAlpha
-                        scaleX = panelScale
-                        scaleY = panelScale
-                        transformOrigin = TransformOrigin(transformOriginX, transformOriginY)
+                        scaleX = 0.88f + 0.12f * progress
+                        scaleY = scaleX
+                        transformOrigin = TransformOrigin(if (circleOnLeft) 0f else 1f, 0.5f)
                     }
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                     ) {}
             ) {
+                if (railAtStart && showAppRail) QuickStartAppSidebar(apps, panelMaxHeight, ::requestDismissPanel)
                 GamePanelCard(
+                    panelWidth = panelWidth,
+                    quickStartApps = if (showAppRail) emptyList() else apps,
+                    onDismiss = ::requestDismissPanel,
                     appSettings = appSettings,
                     musicController = musicController,
                     interactor = brightnessInteractor,
                     fpsInteractor = fpsInteractor,
-                    apps = apps,
                     gameModeUtils = gameModeUtils,
                     systemSettings = settings,
                     tileRepository = tileRepository,
                     maxHeight = panelMaxHeight,
                 )
+                if (!railAtStart && showAppRail) QuickStartAppSidebar(apps, panelMaxHeight, ::requestDismissPanel)
             }
         }
     }
@@ -486,11 +481,13 @@ class GameSidebar(
         pillExpandedState.value = expanded
         if (expanded) {
             barTopState.intValue = gameBarLayoutParam.y
+            gameBarLayoutParam.y = 0
             gameBarLayoutParam.width = WindowManager.LayoutParams.MATCH_PARENT
             gameBarLayoutParam.height = WindowManager.LayoutParams.MATCH_PARENT
             gameBarLayoutParam.flags = gameBarLayoutParam.flags and
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL.inv()
         } else {
+            gameBarLayoutParam.y = barTopState.intValue
             gameBarLayoutParam.width = WindowManager.LayoutParams.WRAP_CONTENT
             gameBarLayoutParam.height = WindowManager.LayoutParams.WRAP_CONTENT
             gameBarLayoutParam.flags = gameBarLayoutParam.flags or
@@ -542,7 +539,7 @@ class GameSidebar(
     }
 
     private fun dockGameBar() {
-        gameBarLayoutParam.gravity = Gravity.TOP or (if (circleOnLeft) Gravity.START else Gravity.END)
+        gameBarLayoutParam.gravity = Gravity.TOP or (if (circleOnLeft) Gravity.LEFT else Gravity.RIGHT)
         gameBarLayoutParam.x = 0
         gameBarLayoutParam.y = gameBarLayoutParam.y.coerceIn(safeArea, safeHeight)
     }
@@ -577,7 +574,7 @@ class GameSidebar(
         val appList = mutableListOf<AppInfo>()
         val packageManager = context.packageManager
         if (appSettings.quickStartApps.isNullOrEmpty() == false) {
-            val packages = appSettings.quickStartApps.split(",")
+            val packages = appSettings.quickStartApps.split(",").map { it.trim() }.distinct()
             for (pkg in packages) {
                 try {
                     val appInfo = packageManager.getApplicationInfo(pkg, 0)
@@ -601,7 +598,7 @@ class GameSidebar(
         height = WindowManager.LayoutParams.WRAP_CONTENT
         layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         preferMinimalPostProcessing = true
-        gravity = Gravity.TOP or Gravity.END
+        gravity = Gravity.TOP or Gravity.RIGHT
     }
 
     private fun createPanelLayoutParam() = WindowManager.LayoutParams(
@@ -618,5 +615,6 @@ class GameSidebar(
 
     companion object {
         private const val IDLE_TIMEOUT_MS = 3000L
+        private const val PANEL_EXIT_DURATION_MS = 250
     }
 }

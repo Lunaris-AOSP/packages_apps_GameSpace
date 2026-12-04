@@ -20,7 +20,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Bitmap
-import android.graphics.drawable.Drawable
 import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
@@ -42,37 +41,32 @@ class MusicController(private val context: Context) {
     val isPlaying = mutableStateOf(false)
     val hasActiveMedia = mutableStateOf(false)
     val albumArt = mutableStateOf<Bitmap?>(null)
-    val activeApp = mutableStateOf<String?>(null)
-    val activeAppIcon = mutableStateOf<Drawable?>(null)
+    val durationMillis = mutableStateOf(0L)
+    val playback = mutableStateOf<PlaybackState?>(null)
 
     private var activeController: MediaController? = null
 
-    private val sessionCallback = object : MediaController.Callback() {
-        override fun onMetadataChanged(metadata: MediaMetadata?) {
-            handler.post {
-                if (metadata != null) {
-                    trackTitle.value = metadata.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "No Title"
-                    artistName.value = metadata.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: "Unknown Artist"
-                    albumArt.value = metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
-                        ?: metadata.getBitmap(MediaMetadata.METADATA_KEY_ART)
-                    hasActiveMedia.value = true
-                }
-            }
-        }
+    private fun updateMetadata(metadata: MediaMetadata?) {
+        durationMillis.value = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+        hasActiveMedia.value = metadata != null
+        trackTitle.value = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "No Title"
+        artistName.value = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: "Unknown Artist"
+        albumArt.value = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+            ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+    }
 
-        override fun onPlaybackStateChanged(state: PlaybackState?) {
-            handler.post {
-                if (state != null) {
-                    isPlaying.value = state.state == PlaybackState.STATE_PLAYING
-                }
-            }
-        }
+    private fun updatePlayback(state: PlaybackState?) {
+        playback.value = state
+        isPlaying.value = state?.state == PlaybackState.STATE_PLAYING
+    }
+
+    private val sessionCallback = object : MediaController.Callback() {
+        override fun onMetadataChanged(metadata: MediaMetadata?) = updateMetadata(metadata)
+        override fun onPlaybackStateChanged(state: PlaybackState?) = updatePlayback(state)
     }
 
     private val sessionsChangedListener = MediaSessionManager.OnActiveSessionsChangedListener { controllers ->
-        handler.post {
-            updateActiveController(controllers)
-        }
+        updateActiveController(controllers)
     }
 
     private val broadcastReceiver = object : BroadcastReceiver() {
@@ -88,19 +82,6 @@ class MusicController(private val context: Context) {
                     artistName.value = artist ?: "Unknown Artist"
                     albumArt.value = null
 
-                    val pkg = action.substringBeforeLast(".")
-                    activeAppIcon.value = try {
-                        this@MusicController.context.packageManager.getApplicationIcon(pkg)
-                    } catch (_: Exception) {
-                        null
-                    }
-                    activeApp.value = try {
-                        val pm = this@MusicController.context.packageManager
-                        val appInfo = pm.getApplicationInfo(pkg, 0)
-                        pm.getApplicationLabel(appInfo).toString()
-                    } catch (_: Exception) {
-                        "Music Player"
-                    }
                     hasActiveMedia.value = true
                 }
             }
@@ -114,50 +95,10 @@ class MusicController(private val context: Context) {
 
     private fun updateActiveController(controllers: List<MediaController>?) {
         activeController?.unregisterCallback(sessionCallback)
-        activeController = null
-
-        val controller = controllers?.firstOrNull()
-        if (controller != null) {
-            activeController = controller
-            controller.registerCallback(sessionCallback)
-
-            val metadata = controller.metadata
-            if (metadata != null) {
-                trackTitle.value = metadata.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "No Title"
-                artistName.value = metadata.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: "Unknown Artist"
-                albumArt.value = metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
-                    ?: metadata.getBitmap(MediaMetadata.METADATA_KEY_ART)
-                hasActiveMedia.value = true
-            }
-
-            val pbState = controller.playbackState
-            if (pbState != null) {
-                isPlaying.value = pbState.state == PlaybackState.STATE_PLAYING
-            }
-
-            val pkg = controller.packageName
-            activeAppIcon.value = try {
-                context.packageManager.getApplicationIcon(pkg)
-            } catch (_: Exception) {
-                null
-            }
-
-            activeApp.value = if (pkg != null) {
-                try {
-                    val pm = context.packageManager
-                    val appInfo = pm.getApplicationInfo(pkg, 0)
-                    pm.getApplicationLabel(appInfo).toString()
-                } catch (_: Exception) {
-                    "Music Player"
-                }
-            } else {
-                null
-            }
-        } else {
-            hasActiveMedia.value = false
-            activeApp.value = null
-            activeAppIcon.value = null
-        }
+        activeController = controllers?.firstOrNull()
+        activeController?.registerCallback(sessionCallback, handler)
+        updateMetadata(activeController?.metadata)
+        updatePlayback(activeController?.playbackState)
     }
 
     fun register() {
@@ -175,8 +116,7 @@ class MusicController(private val context: Context) {
         try {
             sessionManager.removeOnActiveSessionsChangedListener(sessionsChangedListener)
         } catch (_: Exception) {}
-        activeController?.unregisterCallback(sessionCallback)
-        activeController = null
+        updateActiveController(null)
         unregisterBroadcastFallback()
     }
 

@@ -60,12 +60,13 @@ data class DragTileData(
     val icon: Int,
 )
 
-class TileDragDropState(initialTiles: List<TileAction>, val columns: Int = 2) {
+class TileDragDropState(initialTiles: List<TileAction>) {
 
     private val _tiles = initialTiles.map { it.toDragData() }.toMutableStateList()
     val tiles: List<DragTileData> get() = _tiles
 
     private val _itemPositions = mutableStateMapOf<String, ItemPosition>()
+    private var tilesBeforeDrag = emptyList<DragTileData>()
 
     var draggedTile by mutableStateOf<DragTileData?>(null)
         private set
@@ -83,11 +84,13 @@ class TileDragDropState(initialTiles: List<TileAction>, val columns: Int = 2) {
 
     fun findItemAtOffset(relativeOffset: Offset): ItemPosition? {
         return _itemPositions.values.firstOrNull { item ->
-            IntRect(item.offset, item.size).toRect().contains(relativeOffset)
+            _tiles.getOrNull(item.index)?.id == item.id &&
+                IntRect(item.offset, item.size).toRect().contains(relativeOffset)
         }
     }
 
     fun onStarted(tile: DragTileData, type: DragType = DragType.Move) {
+        tilesBeforeDrag = _tiles.toList()
         draggedTile = tile
         dragType = type
     }
@@ -107,22 +110,28 @@ class TileDragDropState(initialTiles: List<TileAction>, val columns: Int = 2) {
     fun movedOutOfBounds() {
         val dragged = draggedTile ?: return
         if (dragType == DragType.Add) {
-            _tiles.removeAll { it.id == dragged.id }
+            removeTile(dragged.id)
         }
     }
 
     fun onDrop(): List<String> {
         val result = tileIds()
-        draggedTile = null
-        dragType = null
+        clearDrag()
         return result
     }
 
     fun onCancelled() {
-        val dragged = draggedTile
-        if (dragged != null && dragType == DragType.Add) {
-            _tiles.removeAll { it.id == dragged.id }
+        if (!dragInProgress) return
+        movedOutOfBounds()
+        if (_tiles != tilesBeforeDrag) {
+            _tiles.clear()
+            _tiles.addAll(tilesBeforeDrag)
         }
+        clearDrag()
+    }
+
+    private fun clearDrag() {
+        tilesBeforeDrag = emptyList()
         draggedTile = null
         dragType = null
     }
@@ -137,6 +146,7 @@ class TileDragDropState(initialTiles: List<TileAction>, val columns: Int = 2) {
 
     fun removeTile(id: String): DragTileData? {
         val index = _tiles.indexOfFirst { it.id == id }
+        _itemPositions.remove(id)
         return if (index != -1) _tiles.removeAt(index) else null
     }
 }
@@ -169,6 +179,8 @@ fun Modifier.dragAndDropActiveGrid(
             }
 
             override fun onDrop(event: DragAndDropEvent): Boolean {
+                val tile = dragDropState.draggedTile ?: return false
+                if (dragDropState.dragType == DragType.Add) dragDropState.addTile(tile)
                 val ids = dragDropState.onDrop()
                 onDrop(ids)
                 return true
@@ -176,7 +188,7 @@ fun Modifier.dragAndDropActiveGrid(
 
             override fun onEnded(event: DragAndDropEvent) {
                 if (dragDropState.dragInProgress) {
-                    dragDropState.onDrop()
+                    dragDropState.onCancelled()
                 }
             }
         }
@@ -199,8 +211,10 @@ fun Modifier.dragAndDropAvailableZone(
                 val dragged = dragDropState.draggedTile ?: return false
                 if (dragDropState.dragType == DragType.Move) {
                     onTileRemoved(dragged.id)
+                    dragDropState.onDrop()
+                } else {
+                    dragDropState.onCancelled()
                 }
-                dragDropState.onDrop()
                 return true
             }
         }

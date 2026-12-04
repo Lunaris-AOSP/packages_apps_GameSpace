@@ -35,6 +35,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import com.google.gson.Gson
 import io.chaldeaprjkt.gamespace.data.AppSettings
 import io.chaldeaprjkt.gamespace.data.GameSession
+import io.chaldeaprjkt.gamespace.data.UserGame
 import io.chaldeaprjkt.gamespace.data.SystemSettings
 import io.chaldeaprjkt.gamespace.gamebar.brightness.BrightnessInteractor
 import io.chaldeaprjkt.gamespace.gamebar.fps.FpsInteractor
@@ -246,12 +247,11 @@ class SessionService : Hilt_SessionService() {
         val userGame = settings.userGames.firstOrNull { it.packageName == app }
         val preferred = userGame?.mode ?: GameModeUtils.defaultPreferredMode
         
-        gameModeUtils.activeGame = userGame
-        
         val availableModes = gameManager.getAvailableGameModes(app)
         if (availableModes.contains(preferred)) {
             gameManager.setGameMode(app, preferred)
         }
+        gameModeUtils.activeGame = UserGame(app, gameManager.getGameMode(app))
     }
 
     override fun onDestroy() {

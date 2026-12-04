@@ -208,4 +208,13 @@
     <string name="music_player_enabled_summary">Show global media playback controls inside the floating sidebar</string>
     <string name="no_music_playing">No Music Playing</string>
     <string name="tap_to_play">Tap to start playing</string>
+    <string name="panel_live">Live</string>
+    <string name="panel_controls">Controls</string>
+    <string name="panel_ping">DNS ping %1$s</string>
+    <string name="panel_ms">%1$d ms</string>
+    <string name="panel_mhz">%1$d MHz</string>
+    <string name="panel_play">Play</string>
+    <string name="panel_pause">Pause</string>
+    <string name="panel_next">Next track</string>
+    <string name="panel_previous">Previous track</string>
 </resources>

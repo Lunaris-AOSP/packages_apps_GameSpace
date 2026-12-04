@@ -20,6 +20,8 @@ package io.chaldeaprjkt.gamespace.gamebar
 
 import kotlin.math.abs
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -32,6 +34,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,24 +54,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.SceneTransitionLayout
 import com.android.compose.animation.scene.SwipeDetector
+import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.rememberMutableSceneTransitionLayoutState
 import io.chaldeaprjkt.gamespace.R
+import kotlinx.coroutines.flow.first
 
-private const val PILL_WIDTH_DP = 36
-private const val PILL_BUTTON_SIZE_DP = 40
+private const val PILL_WIDTH_DP = 56
+private const val PILL_BUTTON_SIZE_DP = 48
 private const val NOTCH_WIDTH_DP = 14
 private const val NOTCH_HEIGHT_DP = 36
 private const val NOTCH_CHEVRON_SIZE_DP = 10
@@ -76,6 +85,7 @@ private const val DRAG_THRESHOLD_DP = 12
 
 @Composable
 fun GameBarView(
+    apps: List<AppInfo>,
     showFps: Boolean,
     fpsText: String,
     isLocked: Boolean,
@@ -117,7 +127,15 @@ fun GameBarView(
 
     LaunchedEffect(collapseRequestKey) {
         if (collapseRequestKey > 0) {
-            state.setTargetScene(GameBarScenes.Pill, scope)
+            state.snapTo(GameBarScenes.Pill)
+        }
+    }
+
+    LaunchedEffect(pillExpanded) {
+        if (pillExpanded) {
+            snapshotFlow { state.transitionState }.first {
+                it is TransitionState.Idle && it.currentScene == GameBarScenes.Pill
+            }
             onCollapsed()
         }
     }
@@ -183,16 +201,22 @@ fun GameBarView(
                     showFps = showFps,
                     fpsText = fpsText,
                     idleAlpha = animatedPillAlpha,
-                    pointerModifier = pointerModifier,
+                    pointerModifier = if (pillExpanded) Modifier else pointerModifier,
                     onTap = {
-                        state.setTargetScene(GameBarScenes.VerticalPill, scope)
-                        onExpanded()
+                        if (!pillExpanded) {
+                            state.setTargetScene(GameBarScenes.VerticalPill, scope)
+                            onExpanded()
+                        }
                     },
                     modifier = Modifier.element(GameBarElements.PillContent),
                 )
             }
             scene(GameBarScenes.VerticalPill) {
                 VerticalPill(
+                    apps = apps,
+                    onAppLaunched = {
+                        state.setTargetScene(GameBarScenes.Pill, scope)
+                    },
                     isLocked = isLocked,
                     isRecording = isRecording,
                     isRecordingStarting = isRecordingStarting,
@@ -210,10 +234,12 @@ fun GameBarView(
         }
     }
 
-    if (pillExpanded) {
-        Layout(
-            modifier = Modifier.fillMaxSize(),
-            content = {
+    val safeInsets = WindowInsets.safeDrawing
+    Layout(
+        modifier = if (pillExpanded) Modifier.fillMaxSize() else Modifier,
+        content = {
+            sceneContent()
+            if (pillExpanded) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -222,24 +248,30 @@ fun GameBarView(
                             indication = null,
                         ) {
                             state.setTargetScene(GameBarScenes.Pill, scope)
-                            onCollapsed()
                         },
                 )
-                sceneContent()
-            },
-        ) { measurables, constraints ->
-            val dismiss = measurables[0].measure(constraints)
-            val pill = measurables[1].measure(constraints.copy(minWidth = 0, minHeight = 0))
-            // Measure the bar so minimum touch targets and optional buttons fit on screen.
-            val pillTop = barTopPx.coerceIn(0, (constraints.maxHeight - pill.height).coerceAtLeast(0))
-            val pillStart = if (dockedOnLeft) 0 else constraints.maxWidth - pill.width
+            }
+        },
+    ) { measurables, constraints ->
+        if (!pillExpanded) {
+            val pill = measurables[0].measure(constraints)
+            layout(pill.width, pill.height) { pill.place(0, 0) }
+        } else {
+            val leftInset = safeInsets.getLeft(this, layoutDirection)
+            val rightInset = safeInsets.getRight(this, layoutDirection)
+            val topInset = safeInsets.getTop(this)
+            val bottomInset = safeInsets.getBottom(this)
+            val width = (constraints.maxWidth - leftInset - rightInset).coerceAtLeast(0)
+            val height = (constraints.maxHeight - topInset - bottomInset).coerceAtLeast(0)
+            val pill = measurables[0].measure(Constraints(maxWidth = width, maxHeight = height))
+            val dismiss = measurables[1].measure(constraints)
+            val pillTop = barTopPx.coerceIn(topInset, topInset + (height - pill.height).coerceAtLeast(0))
+            val pillLeft = if (dockedOnLeft) leftInset else constraints.maxWidth - rightInset - pill.width
             layout(constraints.maxWidth, constraints.maxHeight) {
                 dismiss.place(0, 0)
-                pill.placeRelative(pillStart, pillTop)
+                pill.place(pillLeft, pillTop, zIndex = 1f)
             }
         }
-    } else {
-        sceneContent()
     }
 }
 
@@ -262,19 +294,20 @@ private fun PillTab(
                 .alpha(idleAlpha)
                 .then(pointerModifier)
                 .pointerInput(onTap) { detectTapGestures(onTap = { onTap() }) }
-                .border(0.5.dp, Color.White.copy(alpha = 0.4f), CircleShape)
+                .border(0.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f), CircleShape)
                 .clip(CircleShape)
-                .background(Color(0xCC1A1A1A)),
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = fpsText,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.labelSmall,
             )
         }
     } else {
-        val notchShape = if (dockedOnLeft) {
+        val dockedAtStart = dockedOnLeft == (LocalLayoutDirection.current == LayoutDirection.Ltr)
+        val notchShape = if (dockedAtStart) {
             RoundedCornerShape(topEndPercent = 100, bottomEndPercent = 100)
         } else {
             RoundedCornerShape(topStartPercent = 100, bottomStartPercent = 100)
@@ -285,16 +318,16 @@ private fun PillTab(
                 .height(NOTCH_HEIGHT_DP.dp)
                 .then(pointerModifier)
                 .pointerInput(onTap) { detectTapGestures(onTap = { onTap() }) },
-            contentAlignment = if (dockedOnLeft) Alignment.CenterStart else Alignment.CenterEnd,
+            contentAlignment = if (dockedAtStart) Alignment.CenterStart else Alignment.CenterEnd,
         ) {
             Box(
                 modifier = Modifier
                     .width(NOTCH_WIDTH_DP.dp)
                     .height(NOTCH_HEIGHT_DP.dp)
                     .alpha(idleAlpha)
-                    .border(0.5.dp, Color.White.copy(alpha = 0.35f), notchShape)
+                    .border(0.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f), notchShape)
                     .clip(notchShape)
-                    .background(Color(0xCC1A1A1A)),
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -303,7 +336,7 @@ private fun PillTab(
                         else R.drawable.ic_arrow_right
                     ),
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.85f),
+                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
                     modifier = Modifier.size(NOTCH_CHEVRON_SIZE_DP.dp),
                 )
             }
@@ -313,6 +346,8 @@ private fun PillTab(
 
 @Composable
 private fun VerticalPill(
+    apps: List<AppInfo>,
+    onAppLaunched: () -> Unit,
     isLocked: Boolean,
     isRecording: Boolean,
     isRecordingStarting: Boolean,
@@ -326,44 +361,47 @@ private fun VerticalPill(
     onMapControls: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val dockedAtStart = dockedOnLeft == (LocalLayoutDirection.current == LayoutDirection.Ltr)
     val pillShape = RoundedCornerShape((PILL_WIDTH_DP / 2).dp)
     Column(
         modifier = modifier
             .padding(
-                start = if (dockedOnLeft) 12.dp else 0.dp,
-                end = if (dockedOnLeft) 0.dp else 12.dp,
+                start = if (dockedAtStart) 12.dp else 0.dp,
+                end = if (dockedAtStart) 0.dp else 12.dp,
             )
             .width(PILL_WIDTH_DP.dp)
-            .background(color = Color(0xCC1A1A1A), shape = pillShape)
-            .clip(pillShape),
+            .clip(pillShape)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .verticalScroll(rememberScrollState())
+            .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         IconButton(
             onClick = onToggleFps,
-            modifier = Modifier.size(PILL_BUTTON_SIZE_DP.dp),
+            modifier = Modifier.size(PILL_BUTTON_SIZE_DP.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_fps),
-                contentDescription = null,
-                tint = if (showFps) MaterialTheme.colorScheme.primary else Color.White,
+                contentDescription = stringResource(R.string.tile_fps_info),
+                tint = if (showFps) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
             )
         }
         IconButton(
             onClick = onShowPanel,
-            modifier = Modifier.size(PILL_BUTTON_SIZE_DP.dp),
+            modifier = Modifier.size(PILL_BUTTON_SIZE_DP.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
         ) {
             Icon(
                 painter = painterResource(R.drawable.materialsymbols_ic_dashboard_rounded_filled),
-                contentDescription = null,
-                tint = Color.White,
+                contentDescription = stringResource(R.string.settings_title),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
             )
         }
         IconButton(
             onClick = onToggleRecording,
-            modifier = Modifier.size(PILL_BUTTON_SIZE_DP.dp),
+            modifier = Modifier.size(PILL_BUTTON_SIZE_DP.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
         ) {
             Icon(
                 painter = painterResource(
@@ -377,36 +415,37 @@ private fun VerticalPill(
                         else -> R.string.cd_start_recording
                     }
                 ),
-                tint = if (isRecording || isRecordingStarting) Color(0xFFFF5252) else Color.White,
+                tint = if (isRecording || isRecordingStarting) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
             )
         }
         IconButton(
             onClick = onToggleLock,
-            modifier = Modifier.size(PILL_BUTTON_SIZE_DP.dp),
+            modifier = Modifier.size(PILL_BUTTON_SIZE_DP.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
         ) {
             Icon(
                 painter = painterResource(
                     if (isLocked) R.drawable.materialsymbols_ic_lock_rounded_filled
                     else R.drawable.materialsymbols_ic_lock_open_rounded_filled
                 ),
-                contentDescription = null,
-                tint = if (isLocked) MaterialTheme.colorScheme.primary else Color.White,
+                contentDescription = stringResource(R.string.lock_gesture_title),
+                tint = if (isLocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
             )
         }
         if (mapperEnabled) {
             IconButton(
                 onClick = onMapControls,
-                modifier = Modifier.size(PILL_BUTTON_SIZE_DP.dp),
+                modifier = Modifier.size(PILL_BUTTON_SIZE_DP.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.materialsymbols_ic_sports_esports_rounded_filled),
-                    contentDescription = null,
-                    tint = Color.White,
+                    contentDescription = stringResource(R.string.mapper_map_controls),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
                 )
             }
         }
+        apps.forEach { app -> QuickStartAppIcon(app, onAppLaunched) }
     }
 }
