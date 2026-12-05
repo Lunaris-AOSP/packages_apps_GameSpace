@@ -19,7 +19,6 @@
 package io.chaldeaprjkt.gamespace.gamebar
 
 import android.annotation.SuppressLint
-import android.app.ActivityTaskManager
 import android.content.*
 import android.content.res.Configuration
 import android.graphics.PixelFormat
@@ -30,14 +29,13 @@ import android.os.Process
 import android.os.UserHandle
 import android.provider.Settings
 import android.view.*
-import android.window.TaskFpsCallback
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.*
@@ -48,6 +46,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.ComposeView
@@ -65,10 +64,9 @@ import io.chaldeaprjkt.gamespace.gamebar.fps.*
 import io.chaldeaprjkt.gamespace.gamebar.mapper.MapperController
 import io.chaldeaprjkt.gamespace.gamebar.tiles.*
 import io.chaldeaprjkt.gamespace.utils.*
-import java.math.RoundingMode
-import java.text.DecimalFormat
+import kotlin.math.roundToInt
 
-class GameSidebar(
+internal class GameSidebar(
     private val context: Context,
     private val wm: WindowManager,
     private val handler: Handler,
@@ -77,6 +75,7 @@ class GameSidebar(
     private val danmakuService: DanmakuService,
     private val brightnessInteractor: BrightnessInteractor,
     private val fpsInteractor: FpsInteractor,
+    private val performance: SessionPerformanceMonitor,
     private val gameModeUtils: GameModeUtils,
     private val settings: SystemSettings,
     private val tileRepository: TileRepository,
@@ -112,7 +111,7 @@ class GameSidebar(
     private val panelDismissing = mutableStateOf(false)
 
     private val showFpsState = mutableStateOf(false)
-    private val fpsTextState = mutableStateOf("")
+    private var selectedCpu by mutableStateOf<Int?>(null)
     private val isLockedState = mutableStateOf(false)
     private val isRecordingState = mutableStateOf(false)
     private val isRecordingStartingState = mutableStateOf(false)
@@ -121,18 +120,6 @@ class GameSidebar(
     private var pillExpanded = false
     private val pillExpandedState = mutableStateOf(false)
     private val barTopState = mutableIntStateOf(0)
-    private val taskManager by lazy { ActivityTaskManager.getService() }
-
-    private val taskFpsCallback = object : TaskFpsCallback() {
-        override fun onFpsReported(fps: Float) {
-            if (::gameBarView.isInitialized && gameBarView.isAttachedToWindow) {
-                val formatted = DecimalFormat("#").apply {
-                    roundingMode = RoundingMode.HALF_EVEN
-                }.format(fps)
-                handler.post { fpsTextState.value = formatted }
-            }
-        }
-    }
 
     private val recordingListener = object : AxPlatformClient.Listener() {
         override fun onStateChanged(key: String, state: Bundle) {
@@ -157,17 +144,20 @@ class GameSidebar(
                             LocalOnBackPressedDispatcherOwner provides noOpBackDispatcherOwner,
                         ) {
                             MaterialExpressiveTheme(
-                            colorScheme = dynamicDarkColorScheme(context),
+                            colorScheme = if (isSystemInDarkTheme()) dynamicDarkColorScheme(context)
+                                else dynamicLightColorScheme(context),
                             motionScheme = MotionScheme.expressive(),
                         ) {
                             val expanded = pillExpandedState.value
                             val apps = remember(expanded) {
                                 if (expanded) getQuickStartApps(context) else emptyList()
                             }
+                            val showFps = showFpsState.value
+                            val fps = if (showFps) fpsInteractor.current.collectAsState().value else null
                             GameBarView(
                                 apps = apps,
-                                showFps = showFpsState.value,
-                                fpsText = fpsTextState.value,
+                                showFps = showFps,
+                                fpsText = fps?.roundToInt()?.toString() ?: "—",
                                 isLocked = isLockedState.value,
                                 isRecording = isRecordingState.value,
                                 isRecordingStarting = isRecordingStartingState.value,
@@ -182,9 +172,7 @@ class GameSidebar(
                                     scheduleIdle()
                                 },
                                 onToggleFps = {
-                                    showFpsState.value = !showFpsState.value
-                                    appSettings.showFps = showFpsState.value
-                                    updateFpsTracking()
+                                    appSettings.showFps = !showFpsState.value
                                     scheduleIdle()
                                 },
                                 onToggleRecording = {
@@ -249,6 +237,9 @@ class GameSidebar(
 
     fun onGameStart(packageName: String) {
         shouldClose = false
+        selectedCpu = null
+        quickStartCache = null
+        updateFpsPreference()
         collapseVerticalPill()
         setPillExpanded(false)
         if (BuildFlags.MAPPER_ENABLED) {
@@ -271,7 +262,6 @@ class GameSidebar(
     fun onGameLeave() {
         mapperController.onGameLeave()
         platform.removeListener(recordingListener)
-        stopFpsTracking()
         shouldClose = true
         setGestureLock(false)
         handler.removeCallbacksAndMessages(null)
@@ -307,7 +297,7 @@ class GameSidebar(
     }
 
     private fun showPanel() {
-        if (panelShowing) return
+        if (panelShowing || shouldClose) return
         collapseVerticalPill()
         setPillExpanded(false)
         panelShowing = true
@@ -317,6 +307,7 @@ class GameSidebar(
 
         tileRepository.refreshPlatformStates()
         brightnessInteractor.start()
+        performance.panelVisible = true
 
         val pv = createPanelView()
         panelView = pv
@@ -341,6 +332,7 @@ class GameSidebar(
         panelShowing = false
 
         brightnessInteractor.dispose()
+        performance.panelVisible = false
 
         panelView?.let { pv ->
             runCatching { wm.removeViewImmediate(pv) }
@@ -377,7 +369,8 @@ class GameSidebar(
                     setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
                     setContent {
                         MaterialExpressiveTheme(
-                            colorScheme = dynamicDarkColorScheme(context),
+                            colorScheme = if (isSystemInDarkTheme()) dynamicDarkColorScheme(context)
+                                else dynamicLightColorScheme(context),
                             motionScheme = MotionScheme.expressive(),
                         ) {
                             PanelContent {
@@ -396,6 +389,7 @@ class GameSidebar(
     private fun PanelContent(onDismissed: () -> Unit) {
         val apps = remember { getQuickStartApps(context) }
         val dismissing by panelDismissing
+        var screen by remember { mutableStateOf(PanelScreen.Dashboard) }
         val visibility = remember { MutableTransitionState(false) }
         visibility.targetState = !dismissing
         val transition = rememberTransition(visibility, label = "panel")
@@ -424,53 +418,63 @@ class GameSidebar(
 
         val railAtStart = circleOnLeft == (LocalLayoutDirection.current == LayoutDirection.Ltr)
         val alignment = if (railAtStart) Alignment.CenterStart else Alignment.CenterEnd
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) { if (!dismissing) requestDismissPanel() }
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(8.dp),
-            contentAlignment = alignment,
-        ) {
-            val panelMaxHeight = maxHeight
-            val showAppRail = apps.isNotEmpty() && maxWidth >= 302.dp
-            val appRailWidth = if (showAppRail) 62.dp else 0.dp
-            val panelWidth = (maxWidth - appRailWidth).coerceAtMost(348.dp)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier
-                    .graphicsLayer {
-                        val progress = panelMotion
-                        translationX = size.width * slideSign * (1f - progress)
-                        alpha = panelAlpha
-                        scaleX = 0.88f + 0.12f * progress
-                        scaleY = scaleX
-                        transformOrigin = TransformOrigin(if (circleOnLeft) 0f else 1f, 0.5f)
-                    }
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) {}
+        Box(Modifier.fillMaxSize()) {
+            Spacer(
+                Modifier.matchParentSize().pointerInput(dismissing) {
+                    detectTapGestures { if (!dismissing) requestDismissPanel() }
+                }
+            )
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(8.dp),
+                contentAlignment = alignment,
             ) {
-                if (railAtStart && showAppRail) QuickStartAppSidebar(apps, panelMaxHeight, ::requestDismissPanel)
-                GamePanelCard(
-                    panelWidth = panelWidth,
-                    quickStartApps = if (showAppRail) emptyList() else apps,
-                    onDismiss = ::requestDismissPanel,
-                    appSettings = appSettings,
-                    musicController = musicController,
-                    interactor = brightnessInteractor,
-                    fpsInteractor = fpsInteractor,
-                    gameModeUtils = gameModeUtils,
-                    systemSettings = settings,
-                    tileRepository = tileRepository,
-                    maxHeight = panelMaxHeight,
+                val panelMaxHeight = maxHeight
+                val showAppRail = apps.isNotEmpty() && maxWidth >= COMPACT_PANEL_WIDTH + APP_RAIL_SPACE
+                val widthAvailable = maxWidth - (if (showAppRail) APP_RAIL_SPACE else 0.dp)
+                val targetWidth = if (screen.isPerformanceDetail) DETAIL_PANEL_WIDTH else COMPACT_PANEL_WIDTH
+                val animatedWidth by animateDpAsState(
+                    targetValue = widthAvailable.coerceAtMost(targetWidth),
+                    animationSpec = tween(PANEL_CONTENT_MOTION_MS),
+                    label = "panel width",
                 )
-                if (!railAtStart && showAppRail) QuickStartAppSidebar(apps, panelMaxHeight, ::requestDismissPanel)
+                val panelWidth = animatedWidth.coerceAtMost(widthAvailable)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier
+                        .graphicsLayer {
+                            val progress = panelMotion
+                            translationX = size.width * slideSign * (1f - progress)
+                            alpha = panelAlpha
+                            scaleX = 0.88f + 0.12f * progress
+                            scaleY = scaleX
+                            transformOrigin = TransformOrigin(if (circleOnLeft) 0f else 1f, 0.5f)
+                        }
+                        .pointerInput(Unit) {}
+                ) {
+                    if (railAtStart && showAppRail) QuickStartAppSidebar(apps, panelMaxHeight, ::requestDismissPanel)
+                    GamePanelCard(
+                        panelWidth = panelWidth,
+                        screen = screen,
+                        onScreenChange = { if (!dismissing) screen = it },
+                        quickStartApps = if (showAppRail) emptyList() else apps,
+                        onDismiss = ::requestDismissPanel,
+                        appSettings = appSettings,
+                        musicController = musicController,
+                        interactor = brightnessInteractor,
+                        fpsInteractor = fpsInteractor,
+                        performance = performance,
+                        selectedCpu = selectedCpu,
+                        onCpuSelected = { selectedCpu = it },
+                        gameModeUtils = gameModeUtils,
+                        systemSettings = settings,
+                        tileRepository = tileRepository,
+                        maxHeight = panelMaxHeight,
+                    )
+                    if (!railAtStart && showAppRail) QuickStartAppSidebar(apps, panelMaxHeight, ::requestDismissPanel)
+                }
             }
         }
     }
@@ -502,18 +506,8 @@ class GameSidebar(
         collapseRequestState.intValue = collapseRequestState.intValue + 1
     }
 
-    private fun updateFpsTracking() {
-        if (showFpsState.value) {
-            taskManager?.focusedRootTaskInfo?.taskId?.let {
-                wm.registerTaskFpsCallback(it, Runnable::run, taskFpsCallback)
-            }
-        } else {
-            stopFpsTracking()
-        }
-    }
-
-    private fun stopFpsTracking() {
-        runCatching { wm.unregisterTaskFpsCallback(taskFpsCallback) }
+    fun updateFpsPreference() {
+        showFpsState.value = appSettings.showFps
     }
 
     private fun updateScreenMetrics() {
@@ -532,8 +526,6 @@ class GameSidebar(
         gameBarLayoutParam.y = appSettings.y
         dockGameBar()
         runCatching { wm.updateViewLayout(gameBarView, gameBarLayoutParam) }
-        showFpsState.value = appSettings.showFps
-        updateFpsTracking()
         setGestureLock(appSettings.lockGesture)
         scheduleIdle()
     }
@@ -570,11 +562,15 @@ class GameSidebar(
         handler.postDelayed(idleRunnable, IDLE_TIMEOUT_MS)
     }
 
+    private var quickStartCache: Pair<String, List<AppInfo>>? = null
+
     private fun getQuickStartApps(context: Context): List<AppInfo> {
+        val setting = appSettings.quickStartApps
+        quickStartCache?.let { (key, apps) -> if (key == setting) return apps }
         val appList = mutableListOf<AppInfo>()
         val packageManager = context.packageManager
-        if (appSettings.quickStartApps.isNullOrEmpty() == false) {
-            val packages = appSettings.quickStartApps.split(",").map { it.trim() }.distinct()
+        if (setting.isNotEmpty()) {
+            val packages = setting.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct()
             for (pkg in packages) {
                 try {
                     val appInfo = packageManager.getApplicationInfo(pkg, 0)
@@ -584,6 +580,7 @@ class GameSidebar(
                 } catch (_: Exception) {}
             }
         }
+        quickStartCache = setting to appList
         return appList
     }
 
@@ -614,6 +611,9 @@ class GameSidebar(
     }
 
     companion object {
+        private val COMPACT_PANEL_WIDTH = 348.dp
+        private val DETAIL_PANEL_WIDTH = 424.dp
+        private val APP_RAIL_SPACE = 62.dp
         private const val IDLE_TIMEOUT_MS = 3000L
         private const val PANEL_EXIT_DURATION_MS = 250
     }

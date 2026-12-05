@@ -24,7 +24,6 @@ import android.graphics.Point
 import android.graphics.Rect
 import android.graphics.drawable.*
 import android.net.Uri
-import android.os.BatteryManager
 import android.os.UserHandle
 import android.provider.Settings
 import android.util.Log
@@ -36,7 +35,6 @@ import androidx.core.graphics.drawable.*
 import androidx.compose.*
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.*
@@ -60,7 +58,6 @@ import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.painter.*
 import androidx.compose.ui.hapticfeedback.*
-import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.*
 import androidx.compose.ui.platform.*
@@ -90,12 +87,17 @@ import java.util.Locale
 private val TAG = "GamePanelCard"
 
 @Composable
-fun GamePanelCard(
+internal fun GamePanelCard(
     appSettings: AppSettings,
     musicController: MusicController,
     interactor: BrightnessInteractor,
     fpsInteractor: FpsInteractor,
+    performance: SessionPerformanceMonitor,
+    selectedCpu: Int?,
+    onCpuSelected: (Int) -> Unit,
     panelWidth: Dp,
+    screen: PanelScreen,
+    onScreenChange: (PanelScreen) -> Unit,
     quickStartApps: List<AppInfo>,
     onDismiss: () -> Unit,
     gameModeUtils: GameModeUtils,
@@ -130,11 +132,6 @@ fun GamePanelCard(
 
     Card(
         modifier = Modifier
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = {}
-            )
             .width(panelWidth)
             .wrapContentHeight(),
         shape = RoundedCornerShape(28.dp),
@@ -156,6 +153,11 @@ fun GamePanelCard(
             },
             interactor = interactor,
             fpsInteractor = fpsInteractor,
+            performance = performance,
+            selectedCpu = selectedCpu,
+            onCpuSelected = onCpuSelected,
+            screen = screen,
+            onScreenChange = onScreenChange,
             time = time,
             tileRepository = tileRepository,
             maxHeight = maxHeight,
@@ -165,7 +167,7 @@ fun GamePanelCard(
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
-fun GamePanelContent(
+private fun GamePanelContent(
     appSettings: AppSettings,
     musicController: MusicController,
     tileColumns: Int,
@@ -177,32 +179,52 @@ fun GamePanelContent(
     onModeChange: (GameMode) -> Unit,
     interactor: BrightnessInteractor,
     fpsInteractor: FpsInteractor,
+    performance: SessionPerformanceMonitor,
+    selectedCpu: Int?,
+    onCpuSelected: (Int) -> Unit,
+    screen: PanelScreen,
+    onScreenChange: (PanelScreen) -> Unit,
     time: String,
     tileRepository: TileRepository,
     maxHeight: Dp = Dp.Unspecified,
 ) {
-    var isEditing by remember { mutableStateOf(false) }
     var controls by remember { mutableStateOf(false) }
 
     val scrollState = rememberScrollState()
+    val forward = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
 
     val resolvedMaxHeight = if (maxHeight != Dp.Unspecified) maxHeight else {
         (LocalConfiguration.current.screenHeightDp - 64).dp
     }
 
     AnimatedContent(
-        targetState = isEditing,
+        targetState = screen,
+        transitionSpec = {
+            val direction = if (targetState == PanelScreen.Dashboard) -forward else forward
+            (fadeIn(tween(170, delayMillis = 35)) + slideInHorizontally(tween(PANEL_CONTENT_MOTION_MS)) { direction * it / 10 })
+                .togetherWith(fadeOut(tween(110)) + slideOutHorizontally(tween(170)) { -direction * it / 12 })
+                .using(SizeTransform(clip = true, sizeAnimationSpec = { _, _ -> tween(PANEL_CONTENT_MOTION_MS) }))
+        },
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(max = resolvedMaxHeight),
         label = "panel screen",
-    ) { editing ->
-        if (editing) {
+    ) { destination ->
+        val navigate: (PanelScreen) -> Unit = { if (destination == screen) onScreenChange(it) }
+        if (destination == PanelScreen.Edit) {
             TileEditPanel(
                 tileRepository = tileRepository,
                 columns = tileColumns,
                 maxHeight = resolvedMaxHeight,
-                onClose = { isEditing = false }
+                onClose = { navigate(PanelScreen.Dashboard) }
+            )
+            return@AnimatedContent
+        }
+        if (destination.isPerformanceDetail) {
+            PerformanceDetails(
+                destination, performance, fpsInteractor, selectedCpu, onCpuSelected,
+                onBack = { navigate(PanelScreen.Dashboard) },
+                onClose = onDismiss,
             )
             return@AnimatedContent
         }
@@ -234,14 +256,14 @@ fun GamePanelContent(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    IconButton(onClick = { isEditing = true }, modifier = Modifier.size(36.dp)) {
+                    IconButton(onClick = { navigate(PanelScreen.Edit) }, modifier = Modifier.size(48.dp)) {
                         Icon(
                             painterResource(R.drawable.materialsymbols_ic_edit_rounded_filled),
                             stringResource(R.string.cd_edit_tiles),
                             modifier = Modifier.size(20.dp),
                         )
                     }
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(36.dp)) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                         Icon(
                             Icons.Rounded.Close,
                             stringResource(R.string.cd_dismiss),
@@ -250,17 +272,7 @@ fun GamePanelContent(
                     }
                 }
             }
-            val battery = rememberBatteryInfo()
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (battery.level >= 0) BatteryIndicator(battery.level)
-                battery.temperatureC?.let { Text("${it.roundToInt()} °C", style = MaterialTheme.typography.bodyMedium) }
-                PanelPing()
-            }
+            PanelStatus(performance) { navigate(PanelScreen.Battery) }
             if (quickStartApps.isNotEmpty()) {
                 Row(
                     modifier = Modifier
@@ -307,7 +319,11 @@ fun GamePanelContent(
                             CrosshairSettingsCard(appSettings)
                         }
                     } else {
-                        LiveStats(fpsInteractor, tileRepository.isFpsGraphVisible.value)
+                        LiveStats(
+                            performance, fpsInteractor, tileRepository.isFpsGraphVisible.value,
+                            selectedCpu, onCpuSelected,
+                            onDetails = navigate,
+                        )
                     }
                 }
             }
@@ -407,37 +423,6 @@ fun PanelContent(
     }
 }
 
-@Composable
-private fun InfoItem(
-    icon: Any?,
-    value: String,
-    onClick: (() -> Unit)? = null
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
-    ) {
-        if (icon != null) {
-            when (icon) {
-                is ImageVector -> Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                is Painter -> Icon(
-                    painter = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(4.dp))
-        }
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium
-        )
-    }
-}
 
 @Composable
 fun TileEditPanel(
@@ -894,158 +879,6 @@ fun BrightnessSlider(interactor: BrightnessInteractor) {
 }
 
 @Composable
-fun BatteryIndicator(
-    batteryLevel: Int,
-    modifier: Modifier = Modifier
-) {
-    val icon = when {
-        batteryLevel >= 90 -> painterResource(R.drawable.materialsymbols_ic_battery_android_full_rounded_filled)
-        batteryLevel >= 70 -> painterResource(R.drawable.materialsymbols_ic_battery_android_4_rounded_filled)
-        batteryLevel >= 50 -> painterResource(R.drawable.materialsymbols_ic_battery_android_3_rounded_filled)
-        batteryLevel >= 30 -> painterResource(R.drawable.materialsymbols_ic_battery_android_2_rounded_filled)
-        batteryLevel >= 10 -> painterResource(R.drawable.materialsymbols_ic_battery_android_1_rounded_filled)
-        else -> painterResource(R.drawable.materialsymbols_ic_battery_android_0_rounded_filled)
-    }
-
-    val batteryText = "$batteryLevel%"
-
-    InfoItem(
-        icon = icon,
-        value = batteryText
-    )
-}
-
-@Composable
-fun FpsGraph(
-    modifier: Modifier = Modifier,
-    interactor: FpsInteractor
-) {
-    val fpsHistory by interactor.fpsHistory.collectAsState(initial = emptyList())
-    val maxFps by interactor.dynamicMaxFps.collectAsState()
-    
-    val graphData = remember(fpsHistory, maxFps) {
-        if (fpsHistory.isNotEmpty()) {
-            val minFps = fpsHistory.minOrNull() ?: 0f
-            val avgFps = fpsHistory.average().toFloat()
-            val maxFpsSeen = fpsHistory.maxOrNull() ?: 0f
-            val clampedMaxFps = maxFps.takeIf { it > 0f } ?: 60f
-            val fpsColor = when {
-                avgFps >= clampedMaxFps * 0.9f -> Color(0xFF4CAF50)
-                avgFps >= clampedMaxFps * 0.75f -> Color(0xFFFFA000)
-                else -> Color(0xFFD32F2F)
-            }
-            Triple(Triple(minFps, avgFps, maxFpsSeen), clampedMaxFps, fpsColor)
-        } else {
-            Triple(Triple(0f, 0f, 0f), 60f, Color.Gray)
-        }
-    }
-    
-    val normalizedPoints = remember(fpsHistory, graphData.second) {
-        val clampedMaxFps = graphData.second
-        fpsHistory.map { fps -> (fps / clampedMaxFps).coerceIn(0f, 1f) }
-    }
-    
-    Surface(
-        modifier = modifier
-            .height(46.dp)
-            .fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                if (normalizedPoints.isNotEmpty()) {
-                    val width = size.width
-                    val height = size.height
-                    val topPad = 6.dp.toPx()
-                    val drawHeight = (height - topPad).coerceAtLeast(1f)
-                    val yFor = { norm: Float -> height - (norm * drawHeight) }
-
-                    val fillPath = Path().apply {
-                        moveTo(0f, height)
-                        val firstY = yFor(normalizedPoints[0])
-                        lineTo(0f, firstY)
-                        if (normalizedPoints.size == 1) {
-                            lineTo(width, firstY)
-                        } else {
-                            val stepX = width / (normalizedPoints.size - 1)
-                            for (i in 1 until normalizedPoints.size) {
-                                val currentX = i * stepX
-                                val currentY = yFor(normalizedPoints[i])
-                                if (i == 1) {
-                                    lineTo(currentX, currentY)
-                                } else {
-                                    val prevX = (i - 1) * stepX
-                                    val prevY = yFor(normalizedPoints[i - 1])
-                                    quadraticBezierTo((prevX + currentX) / 2f, (prevY + currentY) / 2f, currentX, currentY)
-                                }
-                            }
-                        }
-                        lineTo(width, height)
-                        close()
-                    }
-
-                    val gradient = Brush.verticalGradient(
-                        colors = listOf(
-                            graphData.third.copy(alpha = 0.35f),
-                            graphData.third.copy(alpha = 0.05f)
-                        ),
-                        startY = topPad,
-                        endY = height
-                    )
-                    drawPath(path = fillPath, brush = gradient)
-
-                    val linePath = Path().apply {
-                        val firstY = yFor(normalizedPoints[0])
-                        moveTo(0f, firstY)
-                        if (normalizedPoints.size == 1) {
-                            lineTo(width, firstY)
-                        } else {
-                            val stepX = width / (normalizedPoints.size - 1)
-                            for (i in 1 until normalizedPoints.size) {
-                                val currentX = i * stepX
-                                val currentY = yFor(normalizedPoints[i])
-                                if (i == 1) {
-                                    lineTo(currentX, currentY)
-                                } else {
-                                    val prevX = (i - 1) * stepX
-                                    val prevY = yFor(normalizedPoints[i - 1])
-                                    quadraticBezierTo((prevX + currentX) / 2f, (prevY + currentY) / 2f, currentX, currentY)
-                                }
-                            }
-                        }
-                    }
-
-                    drawPath(
-                        path = linePath,
-                        color = graphData.third,
-                        style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(horizontal = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val (minFps, avgFps, maxFpsSeen) = graphData.first
-                Text(
-                    text = if (fpsHistory.isEmpty()) "—" else {
-                        stringResource(R.string.fps_stats, minFps.toInt(), avgFps.toInt(), maxFpsSeen.toInt())
-                    },
-                    color = if (fpsHistory.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else graphData.third,
-                    style = MaterialTheme.typography.labelMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-@Composable
 fun GameModeSelector(
     selectedMode: GameMode,
     onModeSelected: (GameMode) -> Unit
@@ -1209,31 +1042,6 @@ fun launchAppInFreeformMode(context: Context, packageName: String): Boolean {
     return false
 }
 
-@Composable
-fun rememberBatteryInfo(): BatteryInfo {
-    val context = LocalContext.current
-    val batteryInfo = remember { mutableStateOf(BatteryInfo()) }
-
-    DisposableEffect(context) {
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context?, intent: Intent) {
-                val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-                val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
-                val temperature = intent.takeIf { it.hasExtra(BatteryManager.EXTRA_TEMPERATURE) }
-                    ?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0)?.div(10f)
-                batteryInfo.value = BatteryInfo(
-                    level = if (level >= 0 && scale > 0) level * 100 / scale else -1,
-                    temperatureC = temperature
-                )
-            }
-        }
-        context.registerReceiver(receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-        onDispose { context.unregisterReceiver(receiver) }
-    }
-
-    return batteryInfo.value
-}
-
 private fun getPercentage(value: Double, min: Float, max: Float): Double {
     return ((value - min) / (max - min)).coerceIn(0.0, 1.0)
 }
@@ -1260,11 +1068,6 @@ data class AppInfo(
     val name: String,
     val icon: Drawable,
     val packageName: String
-)
-
-data class BatteryInfo(
-    val level: Int = -1,
-    val temperatureC: Float? = null
 )
 
 @Composable

@@ -61,6 +61,7 @@ class SessionService : Hilt_SessionService() {
     @Inject lateinit var gson: Gson
 
     private var currentPackage: String? = null
+    private lateinit var performance: SessionPerformanceMonitor
     private lateinit var gameManager: GameManager
     private lateinit var sidebar: GameSidebar
     private lateinit var mapperController: MapperController
@@ -92,12 +93,10 @@ class SessionService : Hilt_SessionService() {
             }
         }
 
-        if (key != null && key.endsWith(AppSettings.KEY_FPS_GRAPH_ENABLED)) {
-            if (appSettings.fpsGraphEnabled) {
-                fpsInteractor.start()
-            } else {
-                fpsInteractor.dispose()
-            }
+        if (key == AppSettings.KEY_FPS_GRAPH_ENABLED || key == AppSettings.KEY_SHOW_FPS) {
+            tileRepository.isFpsGraphVisible.value = appSettings.fpsGraphEnabled
+            fpsInteractor.setEnabled(appSettings.fpsGraphEnabled || appSettings.showFps)
+            sidebar.updateFpsPreference()
         }
     }
 
@@ -122,6 +121,7 @@ class SessionService : Hilt_SessionService() {
 
         crosshairController = CrosshairController(this, windowManager, appSettings)
         musicController = MusicController(this)
+        performance = SessionPerformanceMonitor(this)
 
         mapperController = MapperController(
             context = this,
@@ -139,6 +139,7 @@ class SessionService : Hilt_SessionService() {
             danmakuService = danmakuService,
             brightnessInteractor = brightnessInteractor,
             fpsInteractor = fpsInteractor,
+            performance = performance,
             gameModeUtils = gameModeUtils,
             settings = settings,
             tileRepository = tileRepository,
@@ -179,6 +180,8 @@ class SessionService : Hilt_SessionService() {
         
         Log.i(TAG, "Starting game session for $packageName")
         currentPackage = packageName
+        performance.start()
+        fpsInteractor.startSession(packageName, appSettings.fpsGraphEnabled || appSettings.showFps)
         
         session.unregister()
         session.register(packageName)
@@ -202,14 +205,13 @@ class SessionService : Hilt_SessionService() {
         sidebar.onGameStart(packageName)
 
         callListener.init()
-        if (appSettings.fpsGraphEnabled) {
-            fpsInteractor.start()
-        }
     }
 
     private fun stopGameSession() {
         Log.i(TAG, "Stopping game session")
 
+        fpsInteractor.dispose()
+        performance.stop()
         appSettings.unregisterListener(preferenceListener)
         appSettings.activeGamePackage = null
         crosshairController.hideCrosshair()
@@ -218,7 +220,6 @@ class SessionService : Hilt_SessionService() {
         sidebar.onGameLeave()
         session.unregister()
         callListener.destroy()
-        fpsInteractor.dispose()
         restoreAutoDnd()
 
         currentPackage = null

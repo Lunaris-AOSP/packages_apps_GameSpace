@@ -16,58 +16,128 @@
 package io.chaldeaprjkt.gamespace.gamebar.fps
 
 import android.app.ActivityTaskManager
+import android.app.TaskStackListener
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.WindowManager
 import android.window.TaskFpsCallback
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import javax.inject.Inject
-import javax.inject.Singleton
+import kotlinx.coroutines.flow.asStateFlow
 
-@Singleton
-class FpsInteractor @Inject constructor(private val context: Context) {
+class FpsInteractor(private val context: Context) {
 
     private val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-    private val taskManager = ActivityTaskManager.getService()
+    private val taskManager = ActivityTaskManager.getInstance()
+    private val handler = Handler(Looper.getMainLooper())
+    private val _stats = MutableStateFlow(FpsStats())
+    internal val stats = _stats.asStateFlow()
+    private val _current = MutableStateFlow<Float?>(null)
+    internal val current = _current.asStateFlow()
 
-    private val _fpsHistory = MutableStateFlow<List<Float>>(emptyList())
-    val fpsHistory: StateFlow<List<Float>> get() = _fpsHistory
-
-    private val _dynamicMaxFps = MutableStateFlow(60f)
-    val dynamicMaxFps: StateFlow<Float> get() = _dynamicMaxFps
-
-    val maxRefreshRate: Float by lazy {
-        wm.defaultDisplay?.mode?.refreshRate ?: 60f
+    private var history: FpsHistory? = null
+    private var pendingTaskCheck = false
+    private val checkTask = Runnable {
+        pendingTaskCheck = false
+        updateTask()
     }
+    private val taskListener = object : TaskStackListener() {
+        override fun onTaskStackChanged() {
+            handler.post {
+                if (enabled && !pendingTaskCheck) {
+                    pendingTaskCheck = true
+                    handler.postDelayed(checkTask, 150)
+                }
+            }
+        }
+    }
+    private val expire = Runnable {
+        clearCurrent()
+        updateTask()
+    }
+    private var listeningForTasks = false
+    private var packageName: String? = null
+    private var enabled = false
+    private var trackedTaskId: Int? = null
 
     private var callback: TaskFpsCallback? = null
 
-    fun start() {
+    fun startSession(packageName: String, enabled: Boolean) {
         dispose()
-        val taskId = taskManager?.focusedRootTaskInfo?.taskId ?: return
-        val listener = object : TaskFpsCallback() {
-            private var lastSampleMs = 0L
+        this.packageName = packageName
+        history = FpsHistory(SystemClock.elapsedRealtime())
+        setEnabled(enabled)
+    }
 
+    fun setEnabled(enabled: Boolean) {
+        if (packageName == null || this.enabled == enabled) return
+        this.enabled = enabled
+        if (enabled) {
+            listeningForTasks = runCatching { taskManager.registerTaskStackListener(taskListener) }.isSuccess
+            updateTask()
+            if (callback == null) {
+                pendingTaskCheck = true
+                handler.postDelayed(checkTask, 500)
+            }
+        } else {
+            if (listeningForTasks) runCatching { taskManager.unregisterTaskStackListener(taskListener) }
+            listeningForTasks = false
+            handler.removeCallbacks(checkTask)
+            pendingTaskCheck = false
+            unregisterCallback()
+        }
+    }
+
+    private fun updateTask() {
+        val target = packageName?.takeIf { enabled } ?: return
+        val taskId = runCatching {
+            taskManager.getTasks(12).firstOrNull { task ->
+                (task.isVisible || task.isVisibleRequested) &&
+                    (task.topActivity?.packageName ?: task.baseActivity?.packageName) == target
+            }?.taskId
+        }.getOrElse { return }
+        if (trackedTaskId == taskId) return
+        unregisterCallback()
+        if (taskId == null) return
+
+        val listener = object : TaskFpsCallback() {
             override fun onFpsReported(fps: Float) {
-                val now = SystemClock.elapsedRealtime()
-                if (callback !== this || !fps.isFinite() || fps < 0f || now - lastSampleMs < 1000) return
-                lastSampleMs = now
-                val history = _fpsHistory.value
-                val smoothed = (history.lastOrNull() ?: fps) * 0.75f + fps * 0.25f
-                val samples = history.takeLast(99) + smoothed
-                _dynamicMaxFps.value = samples.maxOrNull()?.coerceAtLeast(15f) ?: 60f
-                _fpsHistory.value = samples
+                if (callback === this && fps.isFinite() && fps >= 0f) record(fps)
             }
         }
-        wm.registerTaskFpsCallback(taskId, context.mainExecutor, listener)
-        callback = listener
+        if (runCatching { wm.registerTaskFpsCallback(taskId, context.mainExecutor, listener) }.isSuccess) {
+            callback = listener
+            trackedTaskId = taskId
+        }
+    }
+
+    private fun record(fps: Float) {
+        val stats = history?.record(fps, SystemClock.elapsedRealtime()) ?: return
+        _current.value = fps
+        _stats.value = stats
+        handler.removeCallbacks(expire)
+        handler.postDelayed(expire, FpsHistory.STALE_AFTER_MS)
+    }
+
+    private fun clearCurrent() {
+        _current.value = null
+        _stats.value = history?.interrupt() ?: FpsStats()
+    }
+
+    private fun unregisterCallback() {
+        val oldCallback = callback
+        callback = null
+        trackedTaskId = null
+        oldCallback?.let { runCatching { wm.unregisterTaskFpsCallback(it) } }
+        handler.removeCallbacks(expire)
+        clearCurrent()
     }
 
     fun dispose() {
-        callback?.let { wm.unregisterTaskFpsCallback(it) }
-        callback = null
-        _fpsHistory.value = emptyList()
-        _dynamicMaxFps.value = 60f
+        setEnabled(false)
+        packageName = null
+        history = null
+        _stats.value = FpsStats()
     }
 }
