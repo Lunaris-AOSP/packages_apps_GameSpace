@@ -34,6 +34,7 @@ import com.android.axion.platform.AxPlatformClient
 import dagger.hilt.android.AndroidEntryPoint
 import com.google.gson.Gson
 import io.chaldeaprjkt.gamespace.data.AppSettings
+import io.chaldeaprjkt.gamespace.data.GameOptimizationManager
 import io.chaldeaprjkt.gamespace.data.GameSession
 import io.chaldeaprjkt.gamespace.data.UserGame
 import io.chaldeaprjkt.gamespace.data.SystemSettings
@@ -45,6 +46,7 @@ import io.chaldeaprjkt.gamespace.gamebar.tiles.ToggleableTile
 import io.chaldeaprjkt.gamespace.utils.GameModeUtils
 import io.chaldeaprjkt.gamespace.utils.ScreenUtils
 import javax.inject.Inject
+import kotlin.concurrent.thread
 
 @AndroidEntryPoint(Service::class)
 class SessionService : Hilt_SessionService() {
@@ -59,6 +61,7 @@ class SessionService : Hilt_SessionService() {
     @Inject lateinit var fpsInteractor: FpsInteractor
     @Inject lateinit var tileRepository: TileRepository
     @Inject lateinit var gson: Gson
+    @Inject lateinit var optimizationManager: GameOptimizationManager
 
     private var currentPackage: String? = null
     private lateinit var performance: SessionPerformanceMonitor
@@ -190,8 +193,8 @@ class SessionService : Hilt_SessionService() {
         performance.start()
         fpsInteractor.startSession(packageName, appSettings.fpsGraphEnabled || appSettings.showFps)
         
-        session.unregister()
         session.register(packageName)
+        thread(name = "GameOptimization") { optimizationManager.optimizeGameLaunch(packageName) }
         
         applyGameModeConfig(packageName)
         

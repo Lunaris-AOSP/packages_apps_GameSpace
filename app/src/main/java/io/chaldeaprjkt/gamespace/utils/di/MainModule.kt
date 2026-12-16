@@ -23,6 +23,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.chaldeaprjkt.gamespace.data.AppSettings
+import io.chaldeaprjkt.gamespace.data.GameOptimizationManager
 import io.chaldeaprjkt.gamespace.data.GameSession
 import io.chaldeaprjkt.gamespace.data.SystemSettings
 import io.chaldeaprjkt.gamespace.gamebar.brightness.*
@@ -86,6 +87,7 @@ object MainModule {
     fun provideTileRepository(
         @ApplicationContext context: Context,
         appSettings: AppSettings,
-        systemSettings: SystemSettings,
-    ): TileRepository = TileRepository(context, appSettings, systemSettings)
+        session: GameSession,
+        optimizationManager: GameOptimizationManager,
+    ): TileRepository = TileRepository(context, appSettings, session, optimizationManager)
 }

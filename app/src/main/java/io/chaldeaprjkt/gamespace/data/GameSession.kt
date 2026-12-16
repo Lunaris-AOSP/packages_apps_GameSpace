@@ -53,68 +53,66 @@ class GameSession @Inject constructor(
             .apply()
 
     fun register(sessionName: String) {
-        if (state?.packageName != sessionName) unregister()
+        unregister()
 
-        state = SessionState(
-            packageName = sessionName,
-            autoBrightness = systemSettings.autoBrightness,
-            statusbarBrightness = systemSettings.statusbarBrightness,
-            headsup = systemSettings.headsup,
-            threeScreenshot = systemSettings.threeScreenshot,
-            ringerMode = audioManager.ringerModeInternal,
-            pulseBassHaptics = systemSettings.pulseBassHaptics,
-            doubleTapToSleep =
-                if (appSettings.noDoubleTapToSleep) systemSettings.doubleTapToSleep else null,
-        )
+        val saved = SessionState(packageName = sessionName)
         if (appSettings.noAutoBrightness) {
+            saved.autoBrightness = systemSettings.autoBrightness
+            saved.statusbarBrightness = systemSettings.statusbarBrightness
             systemSettings.autoBrightness = false
             systemSettings.statusbarBrightness = false
         }
         if (appSettings.danmakuNotification) {
+            saved.headsup = systemSettings.headsup
             systemSettings.headsup = false
         }
         if (appSettings.noThreeScreenshot) {
+            saved.threeScreenshot = systemSettings.threeScreenshot
             systemSettings.threeScreenshot = 0
         }
         if (appSettings.noDoubleTapToSleep) {
+            saved.doubleTapToSleep = systemSettings.doubleTapToSleep
             systemSettings.doubleTapToSleep = false
         }
         if (appSettings.ringerMode != 3) {
+            saved.ringerMode = audioManager.ringerModeInternal
             audioManager.ringerModeInternal = appSettings.ringerMode
         }
-        if (appSettings.stayAwake) {
-            systemSettings.stayAwake = true
-        }
         if (appSettings.noPulseBassHaptics) {
+            saved.pulseBassHaptics = systemSettings.pulseBassHaptics
             systemSettings.pulseBassHaptics = 0
         }
+        state = saved
+        systemSettings.stayAwake = appSettings.stayAwake
     }
 
     fun unregister() {
-        val orig = state?.copy() ?: return
-        if (appSettings.noAutoBrightness) {
-            orig.autoBrightness?.let { systemSettings.autoBrightness = it }
-            orig.statusbarBrightness?.let { systemSettings.statusbarBrightness = it }
-        }
-        if (appSettings.danmakuNotification) {
-            orig.headsup?.let { systemSettings.headsup = it }
-        }
-        if (appSettings.noThreeScreenshot) {
-            systemSettings.threeScreenshot = orig.threeScreenshot
-        }
-        orig.doubleTapToSleep?.let { systemSettings.doubleTapToSleep = it }
-        if (appSettings.ringerMode != 3) {
-            audioManager.ringerModeInternal = orig.ringerMode
-        }
-        if (appSettings.noPulseBassHaptics) {
-            systemSettings.pulseBassHaptics = orig.pulseBassHaptics
-        }
         systemSettings.stayAwake = false
+        val orig = state ?: return
+        orig.autoBrightness?.let { systemSettings.autoBrightness = it }
+        orig.statusbarBrightness?.let { systemSettings.statusbarBrightness = it }
+        orig.headsup?.let { systemSettings.headsup = it }
+        orig.threeScreenshot?.let { systemSettings.threeScreenshot = it }
+        orig.doubleTapToSleep?.let { systemSettings.doubleTapToSleep = it }
+        orig.ringerMode?.let { audioManager.ringerModeInternal = it }
+        orig.pulseBassHaptics?.let { systemSettings.pulseBassHaptics = it }
         state = null
     }
 
-    fun finalize() {
-        unregister()
+    fun setDanmaku(enabled: Boolean) {
+        val current = state ?: return
+        if (enabled && current.headsup == null) {
+            current.headsup = systemSettings.headsup
+            systemSettings.headsup = false
+        } else if (!enabled) {
+            current.headsup?.let { systemSettings.headsup = it }
+            current.headsup = null
+        }
+        state = current
+    }
+
+    fun setStayAwake(enabled: Boolean) {
+        if (state != null) systemSettings.stayAwake = enabled
     }
 
     companion object {
