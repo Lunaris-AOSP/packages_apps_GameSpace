@@ -27,7 +27,6 @@ import android.graphics.BitmapFactory
 import android.graphics.PixelFormat
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
-import android.media.AudioSystem
 import android.net.Uri
 import android.provider.ContactsContract
 import android.telecom.TelecomManager
@@ -81,7 +80,10 @@ class CallListener @Inject constructor(
     private val callsMode get() = appSettings.callsMode
     private val callOverlayEnabled get() = appSettings.callOverlayEnabled
 
-    private var previousAudioMode = audioManager.mode
+    private var isGameActive = false
+    private var isListening = false
+    private var pendingInGameAnswer = false
+    private var speakerForcedByUs = false
 
     private var ringerOverlay: ComposeView? = null
     private var isOverlayShowing = false
@@ -91,7 +93,7 @@ class CallListener @Inject constructor(
         override fun onCallStateChanged(state: Int, incomingNumber: String?) {
             val number = incomingNumber.orEmpty()
             when (state) {
-                TelephonyManager.CALL_STATE_RINGING -> handleIncomingCall(number)
+                TelephonyManager.CALL_STATE_RINGING -> if (isGameActive) handleIncomingCall(number)
                 TelephonyManager.CALL_STATE_OFFHOOK -> handleOffhookState()
                 TelephonyManager.CALL_STATE_IDLE -> handleIdleState()
             }
@@ -99,21 +101,38 @@ class CallListener @Inject constructor(
     }
 
     fun init() {
-        previousAudioMode = audioManager.mode
-        @Suppress("DEPRECATION")
-        telephonyManager.listen(
-            phoneStateListener,
-            PhoneStateListener.LISTEN_CALL_STATE
-        )
+        isGameActive = true
+        startListening()
     }
 
     fun destroy() {
-        @Suppress("DEPRECATION")
-        telephonyManager.listen(
-            phoneStateListener,
-            PhoneStateListener.LISTEN_NONE
-        )
+        isGameActive = false
+        pendingInGameAnswer = false
         dismissRingerOverlay(immediate = true)
+        // Keep listening until the call ends so the speaker route we set can be cleared
+        if (!speakerForcedByUs) stopListening()
+    }
+
+    fun release() {
+        isGameActive = false
+        pendingInGameAnswer = false
+        dismissRingerOverlay(immediate = true)
+        clearSpeakerOverride()
+        stopListening()
+    }
+
+    private fun startListening() {
+        if (isListening) return
+        isListening = true
+        @Suppress("DEPRECATION")
+        telephonyManager.listen(phoneStateListener, PhoneStateListener.LISTEN_CALL_STATE)
+    }
+
+    private fun stopListening() {
+        if (!isListening) return
+        isListening = false
+        @Suppress("DEPRECATION")
+        telephonyManager.listen(phoneStateListener, PhoneStateListener.LISTEN_NONE)
     }
 
     private fun handleIncomingCall(incomingNumber: String) {
@@ -121,6 +140,7 @@ class CallListener @Inject constructor(
 
         when (callsMode) {
             1 -> {
+                pendingInGameAnswer = true
                 telecomManager.acceptRingingCall()
                 Toast.makeText(
                     context,
@@ -148,34 +168,38 @@ class CallListener @Inject constructor(
     private fun handleOffhookState() {
         dismissRingerOverlay()
 
-        if (callsMode == 0 || callsMode == 2) return
+        // Only calls answered from the game get routed, not ones the user placed or picked up
+        val answeredInGame = pendingInGameAnswer
+        pendingInGameAnswer = false
+        if (!answeredInGame) return
 
-        audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
         if (isHeadsetPluggedIn()) {
-            audioManager.isSpeakerphoneOn = false
-            AudioSystem.setForceUse(AudioSystem.FOR_COMMUNICATION, AudioSystem.FORCE_NONE)
-        } else {
-            audioManager.isSpeakerphoneOn = true
-            AudioSystem.setForceUse(AudioSystem.FOR_COMMUNICATION, AudioSystem.FORCE_SPEAKER)
+            clearSpeakerOverride()
+            return
+        }
+        val speaker = audioManager.availableCommunicationDevices
+            .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+        if (speaker != null && audioManager.setCommunicationDevice(speaker)) {
+            speakerForcedByUs = true
         }
     }
 
     private fun handleIdleState() {
+        pendingInGameAnswer = false
         dismissRingerOverlay()
+        clearSpeakerOverride()
+        if (!isGameActive) stopListening()
+    }
 
-        if (callsMode == 0 || callsMode == 2) return
-
-        audioManager.mode = previousAudioMode
-        AudioSystem.setForceUse(AudioSystem.FOR_COMMUNICATION, AudioSystem.FORCE_NONE)
+    private fun clearSpeakerOverride() {
+        if (!speakerForcedByUs) return
+        speakerForcedByUs = false
+        audioManager.clearCommunicationDevice()
     }
 
     private fun isHeadsetPluggedIn(): Boolean {
         val devices = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-        return devices.any {
-            it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
-                    it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
-                    it.type == AudioDeviceInfo.TYPE_USB_HEADSET
-        }
+        return devices.any { it.type in HEADSET_TYPES }
     }
 
     private fun lookupContactName(phoneNumber: String): String {
@@ -239,8 +263,8 @@ class CallListener @Inject constructor(
                             CallOverlay(
                                 callerName = callerName,
                                 onAccept = {
+                                    pendingInGameAnswer = true
                                     telecomManager.acceptRingingCall()
-                                    handleOffhookState()
                                     dismissRingerOverlay()
                                 },
                                 onReject = {
@@ -296,6 +320,19 @@ class CallListener @Inject constructor(
     }
 
 }
+
+private val HEADSET_TYPES = setOf(
+    AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+    AudioDeviceInfo.TYPE_WIRED_HEADSET,
+    AudioDeviceInfo.TYPE_USB_HEADSET,
+    AudioDeviceInfo.TYPE_USB_DEVICE,
+    AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+    AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+    AudioDeviceInfo.TYPE_BLE_HEADSET,
+    AudioDeviceInfo.TYPE_BLE_SPEAKER,
+    AudioDeviceInfo.TYPE_BLE_BROADCAST,
+    AudioDeviceInfo.TYPE_HEARING_AID,
+)
 
 @Composable
 fun CallerTextCard(
