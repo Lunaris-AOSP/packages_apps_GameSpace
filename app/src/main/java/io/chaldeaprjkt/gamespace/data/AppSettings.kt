@@ -120,6 +120,10 @@ class AppSettings @Inject constructor(private val context: Context) {
         get() = db.getBoolean(KEY_PULSE_BASS_DISABLE, true)
         set(it) = db.edit().putBoolean(KEY_PULSE_BASS_DISABLE, it).apply()
 
+    var highTouchPollingRate: Boolean
+        get() = db.getBoolean(KEY_HIGH_TOUCH_POLLING_RATE, false)
+        set(value) = db.edit().putBoolean(KEY_HIGH_TOUCH_POLLING_RATE, value).apply()
+
     var heatWarning: Boolean
         get() = db.getBoolean(KEY_HEAT_WARNING, true)
         set(value) = db.edit().putBoolean(KEY_HEAT_WARNING, value).apply()
@@ -199,6 +203,7 @@ class AppSettings @Inject constructor(private val context: Context) {
         const val KEY_ICON_IDLE_ALPHA = "gamespace_icon_idle_alpha"
         const val KEY_AUTO_DND = "gamespace_auto_dnd"
         const val KEY_PULSE_BASS_DISABLE = "gamespace_pulse_bass_haptics_disabled"
+        const val KEY_HIGH_TOUCH_POLLING_RATE = "gamespace_high_touch_polling_rate"
         const val KEY_HEAT_WARNING = "gamespace_heat_warning"
         const val KEY_HEAT_WARNING_TEMP = "gamespace_heat_warning_temp"
         const val DEFAULT_HEAT_WARNING_TEMP = 45

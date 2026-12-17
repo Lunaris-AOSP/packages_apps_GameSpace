@@ -184,6 +184,9 @@
     <string name="game_memory_freed">Freed %1$s of memory</string>
     <string name="game_memory_optimal">System in optimal condition</string>
 
+    <string name="high_touch_polling_rate_title">High touch polling rate</string>
+    <string name="high_touch_polling_rate_summary">Use high touch polling rate while gaming</string>
+
     <!-- Session summary -->
     <string name="settings_session">Session</string>
     <string name="session_summary_setting_title">Session summary</string>

@@ -431,6 +431,14 @@ private fun OptionsPage(
                     viewModel.noDoubleTapToSleep,
                     viewModel::updateNoDoubleTapToSleep,
                 )
+                if (viewModel.highTouchPollingSupported) {
+                    SettingsToggle(
+                        stringResource(R.string.high_touch_polling_rate_title),
+                        stringResource(R.string.high_touch_polling_rate_summary),
+                        viewModel.highTouchPollingRate,
+                        viewModel::updateHighTouchPollingRate,
+                    )
+                }
                 if (viewModel.hasVibrator) {
                     SettingsToggle(
                         stringResource(R.string.pulse_bass_haptics_disabled_title),

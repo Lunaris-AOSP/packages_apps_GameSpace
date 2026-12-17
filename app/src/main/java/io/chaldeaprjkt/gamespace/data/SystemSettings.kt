@@ -82,6 +82,18 @@ class SystemSettings @Inject constructor(
             )
         }
 
+    var highTouchPollingRate
+        get() = LineageSettings.System.getIntForUser(
+            resolver, LineageSettings.System.HIGH_TOUCH_POLLING_RATE_ENABLE, 0,
+            UserHandle.USER_CURRENT
+        ) == 1
+        set(value) {
+            LineageSettings.System.putIntForUser(
+                resolver, LineageSettings.System.HIGH_TOUCH_POLLING_RATE_ENABLE,
+                value.toInt(), UserHandle.USER_CURRENT
+            )
+        }
+
     var bypassChargeEnabled
         get() =
             Settings.System.getIntForUser(

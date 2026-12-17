@@ -41,6 +41,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import lineageos.hardware.LineageHardwareManager
 
 data class RegisteredGame(
     val packageName: String,
@@ -131,6 +132,13 @@ constructor(
 
     val refreshRates: List<Int> = RefreshRateLock.availableRates(context)
 
+    val highTouchPollingSupported =
+        runCatching {
+                LineageHardwareManager.getInstance(context)
+                    .isSupported(LineageHardwareManager.FEATURE_HIGH_TOUCH_POLLING_RATE)
+            }
+            .getOrDefault(false)
+
     var autoGameDetect by mutableStateOf(systemSettings.autoGameDetect)
         private set
 
@@ -138,6 +146,9 @@ constructor(
         private set
 
     var noPulseBassHaptics by mutableStateOf(appSettings.noPulseBassHaptics)
+        private set
+
+    var highTouchPollingRate by mutableStateOf(appSettings.highTouchPollingRate)
         private set
 
     var heatWarning by mutableStateOf(appSettings.heatWarning)
@@ -228,6 +239,7 @@ constructor(
         autoGameDetect = systemSettings.autoGameDetect
         lockGesture = appSettings.lockGesture
         noPulseBassHaptics = appSettings.noPulseBassHaptics
+        highTouchPollingRate = appSettings.highTouchPollingRate
         heatWarning = appSettings.heatWarning
         heatWarningTemp = appSettings.heatWarningTemp
         heatBatteryMode = appSettings.heatBatteryMode
@@ -275,6 +287,11 @@ constructor(
     fun updateHeatWarning(enabled: Boolean) {
         appSettings.heatWarning = enabled
         heatWarning = enabled
+    }
+
+    fun updateHighTouchPollingRate(enabled: Boolean) {
+        appSettings.highTouchPollingRate = enabled
+        highTouchPollingRate = enabled
     }
 
     fun updateMemoryManagement(enabled: Boolean) {

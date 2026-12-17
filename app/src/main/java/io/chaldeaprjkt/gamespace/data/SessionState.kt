@@ -28,4 +28,5 @@ data class SessionState(
     var ringerMode: Int? = null,
     var pulseBassHaptics: Int? = null,
     var doubleTapToSleep: Boolean? = null,
+    var highTouchPollingRate: Boolean? = null,
 )
