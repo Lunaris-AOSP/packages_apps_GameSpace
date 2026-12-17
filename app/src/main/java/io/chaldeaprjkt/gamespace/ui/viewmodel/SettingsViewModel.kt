@@ -150,6 +150,9 @@ constructor(
     var noPulseBassHaptics by mutableStateOf(appSettings.noPulseBassHaptics)
         private set
 
+    var callsDelay by mutableIntStateOf(appSettings.callsDelay)
+        private set
+
     var noAutoOutdoorMode by mutableStateOf(appSettings.noAutoOutdoorMode)
         private set
 
@@ -244,6 +247,7 @@ constructor(
         autoGameDetect = systemSettings.autoGameDetect
         lockGesture = appSettings.lockGesture
         noPulseBassHaptics = appSettings.noPulseBassHaptics
+        callsDelay = appSettings.callsDelay
         noAutoOutdoorMode = appSettings.noAutoOutdoorMode
         highTouchPollingRate = appSettings.highTouchPollingRate
         heatWarning = appSettings.heatWarning
@@ -303,6 +307,11 @@ constructor(
     fun updateNoAutoOutdoorMode(disabled: Boolean) {
         appSettings.noAutoOutdoorMode = disabled
         noAutoOutdoorMode = disabled
+    }
+
+    fun updateCallsDelay(seconds: Int) {
+        appSettings.callsDelay = seconds
+        callsDelay = seconds
     }
 
     fun updateMemoryManagement(enabled: Boolean) {

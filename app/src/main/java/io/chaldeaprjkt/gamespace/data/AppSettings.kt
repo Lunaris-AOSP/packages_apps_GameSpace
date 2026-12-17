@@ -120,6 +120,10 @@ class AppSettings @Inject constructor(private val context: Context) {
         get() = db.getBoolean(KEY_PULSE_BASS_DISABLE, true)
         set(it) = db.edit().putBoolean(KEY_PULSE_BASS_DISABLE, it).apply()
 
+    var callsDelay: Int
+        get() = db.getInt(KEY_CALLS_DELAY, 0)
+        set(value) = db.edit().putInt(KEY_CALLS_DELAY, value).apply()
+
     var noAutoOutdoorMode: Boolean
         get() = db.getBoolean(KEY_AUTO_OUTDOOR_MODE_DISABLE, true)
         set(value) = db.edit().putBoolean(KEY_AUTO_OUTDOOR_MODE_DISABLE, value).apply()
@@ -207,6 +211,7 @@ class AppSettings @Inject constructor(private val context: Context) {
         const val KEY_ICON_IDLE_ALPHA = "gamespace_icon_idle_alpha"
         const val KEY_AUTO_DND = "gamespace_auto_dnd"
         const val KEY_PULSE_BASS_DISABLE = "gamespace_pulse_bass_haptics_disabled"
+        const val KEY_CALLS_DELAY = "gamespace_calls_delay"
         const val KEY_AUTO_OUTDOOR_MODE_DISABLE = "gamespace_auto_outdoor_mode_disabled"
         const val KEY_HIGH_TOUCH_POLLING_RATE = "gamespace_high_touch_polling_rate"
         const val KEY_HEAT_WARNING = "gamespace_heat_warning"

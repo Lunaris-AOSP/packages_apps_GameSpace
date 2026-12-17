@@ -375,6 +375,17 @@ private fun OptionsPage(
                 ) {
                     choice = "calls"
                 }
+                if (viewModel.callsMode != 0) {
+                    SettingsSlider(
+                        stringResource(R.string.in_game_calls_delay_title),
+                        viewModel.callsDelay.toFloat(),
+                        if (viewModel.callsDelay == 0)
+                            stringResource(R.string.in_game_calls_delay_immediately)
+                        else stringResource(R.string.in_game_calls_delay_entry, viewModel.callsDelay),
+                        0f..10f,
+                        { viewModel.updateCallsDelay(it.roundToInt()) },
+                    )
+                }
                 SettingsAction(
                     stringResource(R.string.ringer_mode_title),
                     ringers.firstOrNull { it.first == viewModel.ringerMode }?.second,
