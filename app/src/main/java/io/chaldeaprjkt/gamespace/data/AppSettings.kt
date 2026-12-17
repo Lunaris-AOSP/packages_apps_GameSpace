@@ -120,6 +120,10 @@ class AppSettings @Inject constructor(private val context: Context) {
         get() = db.getBoolean(KEY_PULSE_BASS_DISABLE, true)
         set(it) = db.edit().putBoolean(KEY_PULSE_BASS_DISABLE, it).apply()
 
+    var sessionSummary: Boolean
+        get() = db.getBoolean(KEY_SESSION_SUMMARY, true)
+        set(value) = db.edit().putBoolean(KEY_SESSION_SUMMARY, value).apply()
+
     var refreshRateLock: Int
         get() = db.getString(KEY_REFRESH_RATE_LOCK, "0")?.toIntOrNull() ?: 0
         set(value) = db.edit().putString(KEY_REFRESH_RATE_LOCK, value.toString()).apply()
@@ -183,6 +187,7 @@ class AppSettings @Inject constructor(private val context: Context) {
         const val KEY_ICON_IDLE_ALPHA = "gamespace_icon_idle_alpha"
         const val KEY_AUTO_DND = "gamespace_auto_dnd"
         const val KEY_PULSE_BASS_DISABLE = "gamespace_pulse_bass_haptics_disabled"
+        const val KEY_SESSION_SUMMARY = "gamespace_session_summary"
 
         const val KEY_CROSSHAIR_ENABLED = "gamespace_crosshair_enabled"
         const val KEY_CROSSHAIR_STYLE = "gamespace_crosshair_style"

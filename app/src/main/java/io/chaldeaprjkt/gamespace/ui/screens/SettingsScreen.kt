@@ -470,6 +470,16 @@ private fun OptionsPage(
                 )
             }
         }
+        item(key = "session") {
+            SettingsGroup(stringResource(R.string.settings_session), Icons.Rounded.Insights) {
+                SettingsToggle(
+                    stringResource(R.string.session_summary_setting_title),
+                    stringResource(R.string.session_summary_setting_summary),
+                    viewModel.sessionSummary,
+                    viewModel::updateSessionSummary,
+                )
+            }
+        }
         item(key = "optimization") {
             SettingsGroup(stringResource(R.string.game_optimization_title), Icons.Rounded.Bolt) {
                 SettingsToggle(

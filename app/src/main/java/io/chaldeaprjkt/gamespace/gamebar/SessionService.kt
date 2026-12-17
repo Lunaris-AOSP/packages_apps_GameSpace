@@ -72,6 +72,7 @@ class SessionService : Hilt_SessionService() {
     private lateinit var crosshairController: CrosshairController
     private lateinit var musicController: MusicController
     private lateinit var refreshRateLock: RefreshRateLock
+    private lateinit var sessionSummary: SessionSummary
 
     private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key != null && (
@@ -131,6 +132,7 @@ class SessionService : Hilt_SessionService() {
         crosshairController = CrosshairController(this, windowManager, appSettings)
         musicController = MusicController(this)
         refreshRateLock = RefreshRateLock(this, windowManager)
+        sessionSummary = SessionSummary(this)
         performance = SessionPerformanceMonitor(this)
 
         mapperController = MapperController(
@@ -191,6 +193,7 @@ class SessionService : Hilt_SessionService() {
         Log.i(TAG, "Starting game session for $packageName")
         currentPackage = packageName
         performance.start()
+        sessionSummary.start(packageName)
         fpsInteractor.startSession(packageName, appSettings.fpsGraphEnabled || appSettings.showFps)
         
         session.register(packageName)
@@ -223,6 +226,8 @@ class SessionService : Hilt_SessionService() {
     private fun stopGameSession() {
         Log.i(TAG, "Stopping game session")
 
+        val fpsStats = fpsInteractor.stats.value
+        val batteryStats = performance.battery.value
         fpsInteractor.dispose()
         performance.stop()
         appSettings.unregisterListener(preferenceListener)
@@ -232,6 +237,7 @@ class SessionService : Hilt_SessionService() {
 
         sidebar.onGameLeave()
         refreshRateLock.release()
+        sessionSummary.finish(fpsStats, batteryStats, appSettings.sessionSummary)
         session.unregister()
         callListener.destroy()
         restoreAutoDnd()

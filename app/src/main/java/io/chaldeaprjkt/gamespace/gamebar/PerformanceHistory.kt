@@ -49,6 +49,7 @@ internal data class BatteryStats(
     val hasExcludedPeriods: Boolean = false,
     val unpluggedSinceMs: Long? = null,
     val unpluggedDrain: Int = 0,
+    val peakTemperatureC: Float? = null,
     val history: List<MetricPoint> = emptyList(),
 ) {
     fun estimatedRate(now: Long): Float? {
@@ -105,6 +106,7 @@ internal class BatterySession(private val startedAtMs: Long) {
             hasExcludedPeriods = stats.hasExcludedPeriods || !unplugged || (previous == null && !atStart),
             unpluggedSinceMs = unpluggedSince,
             unpluggedDrain = if (unplugged) stats.unpluggedDrain + drop else 0,
+            peakTemperatureC = listOfNotNull(stats.peakTemperatureC, reading.temperatureC).maxOrNull(),
             history = if (changedLevel) history.snapshot() else stats.history,
         )
         return stats

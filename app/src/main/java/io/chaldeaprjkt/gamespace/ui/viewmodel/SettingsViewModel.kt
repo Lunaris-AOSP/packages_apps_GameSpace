@@ -140,6 +140,9 @@ constructor(
     var noPulseBassHaptics by mutableStateOf(appSettings.noPulseBassHaptics)
         private set
 
+    var sessionSummary by mutableStateOf(appSettings.sessionSummary)
+        private set
+
     var refreshRateLock by mutableIntStateOf(appSettings.refreshRateLock)
         private set
 
@@ -216,6 +219,7 @@ constructor(
         autoGameDetect = systemSettings.autoGameDetect
         lockGesture = appSettings.lockGesture
         noPulseBassHaptics = appSettings.noPulseBassHaptics
+        sessionSummary = appSettings.sessionSummary
         refreshRateLock = appSettings.refreshRateLock
         memoryManagement = gameOptimization.isMemoryManagementEnabled
         cacheManagement = gameOptimization.isCacheManagementEnabled
@@ -239,6 +243,11 @@ constructor(
     fun updateRefreshRateLock(rate: Int) {
         appSettings.refreshRateLock = rate
         refreshRateLock = rate
+    }
+
+    fun updateSessionSummary(enabled: Boolean) {
+        appSettings.sessionSummary = enabled
+        sessionSummary = enabled
     }
 
     fun updateMemoryManagement(enabled: Boolean) {
