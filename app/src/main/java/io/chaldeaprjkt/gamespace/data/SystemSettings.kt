@@ -24,10 +24,11 @@ import android.provider.Settings
 import io.chaldeaprjkt.gamespace.utils.GameModeUtils
 import javax.inject.Inject
 
+import lineageos.hardware.LiveDisplayManager
 import lineageos.providers.LineageSettings
 
 class SystemSettings @Inject constructor(
-    context: Context,
+    private val context: Context,
     private val gameModeUtils: GameModeUtils
 ) {
 
@@ -92,6 +93,19 @@ class SystemSettings @Inject constructor(
                 resolver, LineageSettings.System.HIGH_TOUCH_POLLING_RATE_ENABLE,
                 value.toInt(), UserHandle.USER_CURRENT
             )
+        }
+
+    private val liveDisplay by lazy { runCatching { LiveDisplayManager.getInstance(context) }.getOrNull() }
+
+    val isOutdoorModeSupported: Boolean
+        get() = runCatching {
+            liveDisplay?.config?.hasFeature(LiveDisplayManager.MODE_OUTDOOR) == true
+        }.getOrDefault(false)
+
+    var autoOutdoorMode: Boolean
+        get() = runCatching { liveDisplay?.isAutomaticOutdoorModeEnabled == true }.getOrDefault(false)
+        set(value) {
+            runCatching { liveDisplay?.setAutomaticOutdoorModeEnabled(value) }
         }
 
     var bypassChargeEnabled

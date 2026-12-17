@@ -86,6 +86,10 @@ class GameSession @Inject constructor(
             saved.highTouchPollingRate = systemSettings.highTouchPollingRate
             systemSettings.highTouchPollingRate = true
         }
+        if (appSettings.noAutoOutdoorMode && systemSettings.isOutdoorModeSupported) {
+            saved.autoOutdoorMode = systemSettings.autoOutdoorMode
+            systemSettings.autoOutdoorMode = false
+        }
         state = saved
         systemSettings.stayAwake = appSettings.stayAwake
     }
@@ -101,6 +105,7 @@ class GameSession @Inject constructor(
         orig.ringerMode?.let { audioManager.ringerModeInternal = it }
         orig.pulseBassHaptics?.let { systemSettings.pulseBassHaptics = it }
         orig.highTouchPollingRate?.let { systemSettings.highTouchPollingRate = it }
+        orig.autoOutdoorMode?.let { systemSettings.autoOutdoorMode = it }
         state = null
     }
 

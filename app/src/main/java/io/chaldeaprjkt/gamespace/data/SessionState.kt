@@ -29,4 +29,5 @@ data class SessionState(
     var pulseBassHaptics: Int? = null,
     var doubleTapToSleep: Boolean? = null,
     var highTouchPollingRate: Boolean? = null,
+    var autoOutdoorMode: Boolean? = null,
 )

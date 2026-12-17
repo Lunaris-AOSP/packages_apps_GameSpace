@@ -132,6 +132,8 @@ constructor(
 
     val refreshRates: List<Int> = RefreshRateLock.availableRates(context)
 
+    val outdoorModeSupported = systemSettings.isOutdoorModeSupported
+
     val highTouchPollingSupported =
         runCatching {
                 LineageHardwareManager.getInstance(context)
@@ -146,6 +148,9 @@ constructor(
         private set
 
     var noPulseBassHaptics by mutableStateOf(appSettings.noPulseBassHaptics)
+        private set
+
+    var noAutoOutdoorMode by mutableStateOf(appSettings.noAutoOutdoorMode)
         private set
 
     var highTouchPollingRate by mutableStateOf(appSettings.highTouchPollingRate)
@@ -239,6 +244,7 @@ constructor(
         autoGameDetect = systemSettings.autoGameDetect
         lockGesture = appSettings.lockGesture
         noPulseBassHaptics = appSettings.noPulseBassHaptics
+        noAutoOutdoorMode = appSettings.noAutoOutdoorMode
         highTouchPollingRate = appSettings.highTouchPollingRate
         heatWarning = appSettings.heatWarning
         heatWarningTemp = appSettings.heatWarningTemp
@@ -292,6 +298,11 @@ constructor(
     fun updateHighTouchPollingRate(enabled: Boolean) {
         appSettings.highTouchPollingRate = enabled
         highTouchPollingRate = enabled
+    }
+
+    fun updateNoAutoOutdoorMode(disabled: Boolean) {
+        appSettings.noAutoOutdoorMode = disabled
+        noAutoOutdoorMode = disabled
     }
 
     fun updateMemoryManagement(enabled: Boolean) {

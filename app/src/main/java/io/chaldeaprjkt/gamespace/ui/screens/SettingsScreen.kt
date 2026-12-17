@@ -397,6 +397,14 @@ private fun OptionsPage(
                     viewModel.noAutoBrightness,
                     viewModel::updateNoAutoBrightness,
                 )
+                if (viewModel.outdoorModeSupported) {
+                    SettingsToggle(
+                        stringResource(R.string.auto_outdoor_mode_disabled_title),
+                        stringResource(R.string.auto_outdoor_mode_disabled_summary),
+                        viewModel.noAutoOutdoorMode,
+                        viewModel::updateNoAutoOutdoorMode,
+                    )
+                }
                 if (viewModel.refreshRates.size > 1) {
                     SettingsAction(
                         stringResource(R.string.refresh_rate_lock_title),
