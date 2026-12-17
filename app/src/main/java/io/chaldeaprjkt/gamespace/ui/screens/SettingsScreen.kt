@@ -480,7 +480,7 @@ private fun OptionsPage(
                 )
                 SettingsToggle(
                     stringResource(R.string.game_cache_management_title),
-                    stringResource(R.string.game_cache_management_summary),
+                    stringResource(R.string.game_cache_management_summary_low_storage),
                     viewModel.cacheManagement,
                     viewModel::updateCacheManagement,
                 )
