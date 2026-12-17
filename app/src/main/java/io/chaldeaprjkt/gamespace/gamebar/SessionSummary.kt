@@ -44,6 +44,7 @@ internal class SessionSummary(private val context: Context) {
                     fps.average.roundToInt(), fps.minimum.roundToInt(), fps.maximum.roundToInt(),
                 ))
             }
+            fps.stability?.let { add(context.getString(R.string.session_summary_stability, it)) }
             if (!battery.hasExcludedPeriods && battery.observedDrain != null) {
                 add(context.getString(R.string.session_summary_battery, battery.observedDrain))
             }

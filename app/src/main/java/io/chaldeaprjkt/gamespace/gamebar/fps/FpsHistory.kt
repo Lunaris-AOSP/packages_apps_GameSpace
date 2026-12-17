@@ -9,6 +9,7 @@ internal data class FpsStats(
     val average: Float? = null,
     val maximum: Float? = null,
     val drops: Int = 0,
+    val stability: Int? = null,
     val history: List<MetricPoint> = emptyList(),
 )
 
@@ -17,6 +18,7 @@ internal class FpsHistory(startedAtMs: Long) {
     private val recent = ArrayDeque<Float>(5)
     private var count = 0L
     private var sum = 0.0
+    private val histogram = IntArray(FpsStability.MAX_FPS + 1)
     var stats = FpsStats(startedAtMs = startedAtMs)
         private set
 
@@ -33,12 +35,14 @@ internal class FpsHistory(startedAtMs: Long) {
         points.addLast(MetricPoint(now, fps, breakBefore = !contiguous, flagged = drop))
         count++
         sum += fps
+        FpsStability.add(histogram, fps)
         stats = stats.copy(
             current = fps,
             minimum = minOf(stats.minimum ?: fps, fps),
             average = (sum / count).toFloat(),
             maximum = maxOf(stats.maximum ?: fps, fps),
             drops = stats.drops + if (drop) 1 else 0,
+            stability = FpsStability.percent(histogram),
             history = points.toList(),
         )
         return stats

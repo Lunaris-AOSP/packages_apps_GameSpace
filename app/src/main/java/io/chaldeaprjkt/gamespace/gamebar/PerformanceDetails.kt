@@ -341,6 +341,7 @@ private fun FpsDetails(fps: FpsInteractor) {
             stringResource(R.string.panel_minimum) to ChartUnit.Fps.format(stats.minimum),
             stringResource(R.string.panel_maximum) to ChartUnit.Fps.format(stats.maximum),
             stringResource(R.string.panel_fps_dips) to (stats.minimum?.let { stats.drops.toString() } ?: "—"),
+            stringResource(R.string.panel_fps_stability) to percentText(stats.stability?.toFloat()),
         )
     }
     DetailCard {
