@@ -20,7 +20,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.SystemProperties
 import android.provider.Settings
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
@@ -36,6 +35,7 @@ import io.chaldeaprjkt.gamespace.data.GameSession
 import io.chaldeaprjkt.gamespace.gamebar.RefreshRateLock
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.concurrent.thread
 
 interface TileAction {
     val id: String
@@ -223,10 +223,9 @@ class TileRepository @Inject constructor(
         }
     }
 
-    private fun clearBackgroundProcesses() {
-        if (optimizationManager.clearBackgroundProcesses(appSettings.activeGamePackage)) {
-            Toast.makeText(context, context.getString(R.string.game_memory_boosted), Toast.LENGTH_SHORT).show()
-        }
+    private fun boostMemory() {
+        val game = appSettings.activeGamePackage
+        thread(name = "BoostMemory") { optimizationManager.boostMemory(game) }
     }
 
     fun updateTileSelection(selectedIds: List<String>) {
@@ -481,9 +480,7 @@ class TileRepository @Inject constructor(
                 id = "boost_memory",
                 label = context.getString(R.string.tile_boost_memory),
                 icon = R.drawable.materialsymbols_ic_speed_rounded_filled,
-                action = {
-                    clearBackgroundProcesses()
-                }
+                action = ::boostMemory
             )
         )
 
