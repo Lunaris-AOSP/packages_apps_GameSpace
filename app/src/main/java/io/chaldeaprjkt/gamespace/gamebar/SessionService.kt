@@ -73,6 +73,7 @@ class SessionService : Hilt_SessionService() {
     private lateinit var musicController: MusicController
     private lateinit var refreshRateLock: RefreshRateLock
     private lateinit var sessionSummary: SessionSummary
+    private lateinit var heatMonitor: HeatMonitor
 
     private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key != null && (
@@ -133,6 +134,7 @@ class SessionService : Hilt_SessionService() {
         musicController = MusicController(this)
         refreshRateLock = RefreshRateLock(this, windowManager)
         sessionSummary = SessionSummary(this)
+        heatMonitor = HeatMonitor(this, appSettings, gameModeUtils)
         performance = SessionPerformanceMonitor(this)
 
         mapperController = MapperController(
@@ -200,6 +202,7 @@ class SessionService : Hilt_SessionService() {
         thread(name = "GameOptimization") { optimizationManager.optimizeGameLaunch(packageName) }
         
         applyGameModeConfig(packageName)
+        heatMonitor.start()
         
         applyAutoDnd()
 
@@ -238,6 +241,7 @@ class SessionService : Hilt_SessionService() {
         sidebar.onGameLeave()
         refreshRateLock.release()
         sessionSummary.finish(fpsStats, batteryStats, appSettings.sessionSummary)
+        heatMonitor.stop()
         session.unregister()
         callListener.destroy()
         restoreAutoDnd()

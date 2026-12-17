@@ -123,10 +123,7 @@ internal fun GamePanelCard(
             }.getOrNull()
         }
     }
-    val initialMode = remember {
-        fromSystemGameMode(gameModeUtils.activeGame?.mode ?: GameManager.GAME_MODE_STANDARD)
-    }
-    var selectedMode by remember { mutableStateOf(initialMode) }
+    val selectedMode = fromSystemGameMode(gameModeUtils.activeGame?.mode ?: GameManager.GAME_MODE_STANDARD)
 
     val time = rememberCurrentTime()
 
@@ -148,7 +145,6 @@ internal fun GamePanelCard(
             onDismiss = onDismiss,
             selectedMode = selectedMode,
             onModeChange = { mode ->
-                selectedMode = mode
                 gameModeUtils.setActiveGameMode(systemSettings, mode.toSystemGameMode())
             },
             interactor = interactor,
@@ -272,7 +268,7 @@ private fun GamePanelContent(
                     }
                 }
             }
-            PanelStatus(performance) { navigate(PanelScreen.Battery) }
+            PanelStatus(performance, appSettings.heatWarningTemp.takeIf { appSettings.heatWarning }) { navigate(PanelScreen.Battery) }
             if (quickStartApps.isNotEmpty()) {
                 Row(
                     modifier = Modifier

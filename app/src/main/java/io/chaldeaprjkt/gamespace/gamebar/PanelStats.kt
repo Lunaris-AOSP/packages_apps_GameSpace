@@ -22,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalDensity
@@ -89,7 +90,7 @@ internal const val PANEL_CONTENT_MOTION_MS = 225
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PanelStatus(monitor: SessionPerformanceMonitor, onBatteryClick: () -> Unit) {
+internal fun PanelStatus(monitor: SessionPerformanceMonitor, hotTempC: Int?, onBatteryClick: () -> Unit) {
     val battery = monitor.battery.collectAsState().value.current
     val level = battery?.level
     val icon = when {
@@ -128,7 +129,11 @@ internal fun PanelStatus(monitor: SessionPerformanceMonitor, onBatteryClick: () 
             }
         }
         battery?.temperatureC?.let {
-            Text(stringResource(R.string.panel_temperature, it.roundToInt()), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(R.string.panel_temperature, it.roundToInt()),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (hotTempC != null && it >= hotTempC) MaterialTheme.colorScheme.error else Color.Unspecified,
+            )
         }
         PanelPing()
     }

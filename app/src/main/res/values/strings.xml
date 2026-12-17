@@ -195,6 +195,16 @@
     <string name="session_summary_battery">Battery used: %1$d%%</string>
     <string name="session_summary_temperature">Peak temperature: %1$d°C</string>
 
+    <!-- Heat warning -->
+    <string name="heat_warning_title">Heat warning</string>
+    <string name="heat_warning_summary">Warn when the device gets hot while gaming</string>
+    <string name="heat_warning_temp_title">Warning temperature</string>
+    <string name="heat_warning_temp_entry">%1$d°C</string>
+    <string name="heat_battery_mode_title">Switch to Battery mode when hot</string>
+    <string name="heat_battery_mode_summary">Only for the current session</string>
+    <string name="heat_warning_toast">Device is getting hot (%1$d°C)</string>
+    <string name="heat_warning_battery_mode">Device is getting hot (%1$d°C). Switched to Battery mode</string>
+
     <!-- Game auto-detect -->
     <string name="auto_game_detect_title">Auto game detection</string>
     <string name="auto_game_detect_summary">Automatically add apps marked as games by their developer</string>

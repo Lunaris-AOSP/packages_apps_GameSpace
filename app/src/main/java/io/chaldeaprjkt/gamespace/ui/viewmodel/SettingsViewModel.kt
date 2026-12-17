@@ -140,6 +140,15 @@ constructor(
     var noPulseBassHaptics by mutableStateOf(appSettings.noPulseBassHaptics)
         private set
 
+    var heatWarning by mutableStateOf(appSettings.heatWarning)
+        private set
+
+    var heatWarningTemp by mutableIntStateOf(appSettings.heatWarningTemp)
+        private set
+
+    var heatBatteryMode by mutableStateOf(appSettings.heatBatteryMode)
+        private set
+
     var sessionSummary by mutableStateOf(appSettings.sessionSummary)
         private set
 
@@ -219,6 +228,9 @@ constructor(
         autoGameDetect = systemSettings.autoGameDetect
         lockGesture = appSettings.lockGesture
         noPulseBassHaptics = appSettings.noPulseBassHaptics
+        heatWarning = appSettings.heatWarning
+        heatWarningTemp = appSettings.heatWarningTemp
+        heatBatteryMode = appSettings.heatBatteryMode
         sessionSummary = appSettings.sessionSummary
         refreshRateLock = appSettings.refreshRateLock
         memoryManagement = gameOptimization.isMemoryManagementEnabled
@@ -248,6 +260,21 @@ constructor(
     fun updateSessionSummary(enabled: Boolean) {
         appSettings.sessionSummary = enabled
         sessionSummary = enabled
+    }
+
+    fun updateHeatBatteryMode(enabled: Boolean) {
+        appSettings.heatBatteryMode = enabled
+        heatBatteryMode = enabled
+    }
+
+    fun updateHeatWarningTemp(temp: Int) {
+        appSettings.heatWarningTemp = temp
+        heatWarningTemp = temp
+    }
+
+    fun updateHeatWarning(enabled: Boolean) {
+        appSettings.heatWarning = enabled
+        heatWarning = enabled
     }
 
     fun updateMemoryManagement(enabled: Boolean) {

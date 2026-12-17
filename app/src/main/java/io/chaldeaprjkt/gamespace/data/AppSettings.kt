@@ -120,6 +120,18 @@ class AppSettings @Inject constructor(private val context: Context) {
         get() = db.getBoolean(KEY_PULSE_BASS_DISABLE, true)
         set(it) = db.edit().putBoolean(KEY_PULSE_BASS_DISABLE, it).apply()
 
+    var heatWarning: Boolean
+        get() = db.getBoolean(KEY_HEAT_WARNING, true)
+        set(value) = db.edit().putBoolean(KEY_HEAT_WARNING, value).apply()
+
+    var heatWarningTemp: Int
+        get() = db.getInt(KEY_HEAT_WARNING_TEMP, DEFAULT_HEAT_WARNING_TEMP)
+        set(value) = db.edit().putInt(KEY_HEAT_WARNING_TEMP, value).apply()
+
+    var heatBatteryMode: Boolean
+        get() = db.getBoolean(KEY_HEAT_BATTERY_MODE, false)
+        set(value) = db.edit().putBoolean(KEY_HEAT_BATTERY_MODE, value).apply()
+
     var sessionSummary: Boolean
         get() = db.getBoolean(KEY_SESSION_SUMMARY, true)
         set(value) = db.edit().putBoolean(KEY_SESSION_SUMMARY, value).apply()
@@ -187,6 +199,10 @@ class AppSettings @Inject constructor(private val context: Context) {
         const val KEY_ICON_IDLE_ALPHA = "gamespace_icon_idle_alpha"
         const val KEY_AUTO_DND = "gamespace_auto_dnd"
         const val KEY_PULSE_BASS_DISABLE = "gamespace_pulse_bass_haptics_disabled"
+        const val KEY_HEAT_WARNING = "gamespace_heat_warning"
+        const val KEY_HEAT_WARNING_TEMP = "gamespace_heat_warning_temp"
+        const val DEFAULT_HEAT_WARNING_TEMP = 45
+        const val KEY_HEAT_BATTERY_MODE = "gamespace_heat_battery_mode"
         const val KEY_SESSION_SUMMARY = "gamespace_session_summary"
 
         const val KEY_CROSSHAIR_ENABLED = "gamespace_crosshair_enabled"
