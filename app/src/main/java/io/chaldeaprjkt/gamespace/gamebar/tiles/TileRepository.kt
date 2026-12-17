@@ -17,6 +17,7 @@ package io.chaldeaprjkt.gamespace.gamebar.tiles
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.SystemProperties
 import android.provider.Settings
@@ -311,11 +312,13 @@ class TileRepository @Inject constructor(
             R.drawable.materialsymbols_ic_wifi_tethering_rounded_filled,
             context.getString(R.string.tile_hotspot),
         ))
-        add(platformTile(
-            AxPlatformClient.FEATURE_NFC,
-            R.drawable.materialsymbols_ic_nfc_rounded_filled,
-            context.getString(R.string.tile_nfc),
-        ))
+        if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_NFC)) {
+            add(platformTile(
+                AxPlatformClient.FEATURE_NFC,
+                R.drawable.materialsymbols_ic_nfc_rounded_filled,
+                context.getString(R.string.tile_nfc),
+            ))
+        }
         add(platformTile(
             AxPlatformClient.FEATURE_NIGHT_LIGHT,
             R.drawable.materialsymbols_ic_nights_stay_rounded_filled,
