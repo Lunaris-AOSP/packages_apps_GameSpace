@@ -150,6 +150,9 @@ constructor(
     var noPulseBassHaptics by mutableStateOf(appSettings.noPulseBassHaptics)
         private set
 
+    var stopRecordingOnExit by mutableStateOf(appSettings.stopRecordingOnExit)
+        private set
+
     var callsDelay by mutableIntStateOf(appSettings.callsDelay)
         private set
 
@@ -247,6 +250,7 @@ constructor(
         autoGameDetect = systemSettings.autoGameDetect
         lockGesture = appSettings.lockGesture
         noPulseBassHaptics = appSettings.noPulseBassHaptics
+        stopRecordingOnExit = appSettings.stopRecordingOnExit
         callsDelay = appSettings.callsDelay
         noAutoOutdoorMode = appSettings.noAutoOutdoorMode
         highTouchPollingRate = appSettings.highTouchPollingRate
@@ -314,6 +318,11 @@ constructor(
         if (seconds == callsDelay) return
         appSettings.callsDelay = seconds
         callsDelay = seconds
+    }
+
+    fun updateStopRecordingOnExit(enabled: Boolean) {
+        appSettings.stopRecordingOnExit = enabled
+        stopRecordingOnExit = enabled
     }
 
     fun updateMemoryManagement(enabled: Boolean) {

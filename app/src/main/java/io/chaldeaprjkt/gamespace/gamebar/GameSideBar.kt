@@ -261,12 +261,21 @@ internal class GameSidebar(
 
     fun onGameLeave() {
         mapperController.onGameLeave()
+        if (appSettings.stopRecordingOnExit) stopScreenRecord()
         platform.removeListener(recordingListener)
         shouldClose = true
         setGestureLock(false)
         handler.removeCallbacksAndMessages(null)
         forceRemovePanel()
         runCatching { wm.removeViewImmediate(gameBarView) }
+    }
+
+    private fun stopScreenRecord() {
+        val feature = AxPlatformClient.FEATURE_SCREEN_RECORD
+        when {
+            platform.isFeatureStarting(feature) -> platform.toggle(feature)
+            platform.isFeatureActive(feature) -> platform.setEnabled(feature, false)
+        }
     }
 
     fun setGestureLock(value: Boolean) {

@@ -206,6 +206,9 @@
     <string name="session_summary_battery">Battery used: %1$d%%</string>
     <string name="session_summary_temperature">Peak temperature: %1$d°C</string>
 
+    <string name="stop_recording_on_exit_title">Stop recording on exit</string>
+    <string name="stop_recording_on_exit_summary">End any screen recording when you leave the game</string>
+
     <!-- Heat warning -->
     <string name="heat_warning_title">Heat warning</string>
     <string name="heat_warning_summary">Warn when the device gets hot while gaming</string>
