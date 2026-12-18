@@ -426,16 +426,15 @@ fun CallOverlay(
     auto: AutoHandle? = null,
 ) {
     var isVisible by remember { mutableStateOf(false) }
-    val autoProgress = remember(auto) {
-        Animatable(auto?.let { remainingMs(it) / it.durationMs.toFloat() } ?: 0f)
-    }
+    val autoProgress = remember(auto) { mutableFloatStateOf(auto?.let(::remainingFraction) ?: 0f) }
     LaunchedEffect(auto) {
-        if (auto != null) {
-            autoProgress.animateTo(0f, tween(remainingMs(auto).toInt(), easing = LinearEasing))
+        // Follow the real deadline, an animation would run off with the animator duration scale
+        while (auto != null && autoProgress.floatValue > 0f) {
+            withFrameMillis { autoProgress.floatValue = remainingFraction(auto) }
         }
     }
     val secondsLeft by remember(auto) {
-        derivedStateOf { auto?.let { ceil(autoProgress.value * it.durationMs / 1000f).toInt() } ?: 0 }
+        derivedStateOf { auto?.let { ceil(autoProgress.floatValue * it.durationMs / 1000f).toInt() } ?: 0 }
     }
     val subtitle = when {
         auto == null || secondsLeft <= 0 -> stringResource(R.string.incoming_call)
@@ -569,7 +568,7 @@ fun CallOverlay(
                     .scale(buttonScale)
                     .clip(CircleShape)
                     .background(Color(0xFFEF5350))
-                    .countdownRing { if (auto?.answer == false) autoProgress.value else 0f }
+                    .countdownRing { if (auto?.answer == false) autoProgress.floatValue else 0f }
             ) {
                 Icon(
                     imageVector = Icons.Filled.Close,
@@ -582,7 +581,7 @@ fun CallOverlay(
             Box(
                 modifier = Modifier
                     .size(56.dp)
-                    .countdownRing { if (auto?.answer == true) autoProgress.value else 0f },
+                    .countdownRing { if (auto?.answer == true) autoProgress.floatValue else 0f },
                 contentAlignment = Alignment.Center
             ) {
                 IconButton(
@@ -663,8 +662,8 @@ fun CallOverlay(
     }
 }
 
-private fun remainingMs(auto: AutoHandle): Long =
-    (auto.deadline - SystemClock.uptimeMillis()).coerceIn(0L, auto.durationMs)
+private fun remainingFraction(auto: AutoHandle): Float =
+    (auto.deadline - SystemClock.uptimeMillis()).coerceIn(0L, auto.durationMs) / auto.durationMs.toFloat()
 
 private fun Modifier.countdownRing(progress: () -> Float): Modifier = drawWithContent {
     drawContent()
