@@ -290,6 +290,7 @@ constructor(
     }
 
     fun updateHeatWarningTemp(temp: Int) {
+        if (temp == heatWarningTemp) return
         appSettings.heatWarningTemp = temp
         heatWarningTemp = temp
     }
@@ -310,6 +311,7 @@ constructor(
     }
 
     fun updateCallsDelay(seconds: Int) {
+        if (seconds == callsDelay) return
         appSettings.callsDelay = seconds
         callsDelay = seconds
     }
