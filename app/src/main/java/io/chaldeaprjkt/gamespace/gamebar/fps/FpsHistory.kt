@@ -33,14 +33,18 @@ internal class FpsHistory(startedAtMs: Long) {
             points.removeFirst()
         }
         points.addLast(MetricPoint(now, fps, breakBefore = !contiguous, flagged = drop))
-        count++
-        sum += fps
-        FpsStability.add(histogram, fps)
+        // Idle reports stay in the graph but don't count towards the session stats
+        val active = fps > 0f
+        if (active) {
+            count++
+            sum += fps
+            FpsStability.add(histogram, fps)
+        }
         stats = stats.copy(
             current = fps,
-            minimum = minOf(stats.minimum ?: fps, fps),
-            average = (sum / count).toFloat(),
-            maximum = maxOf(stats.maximum ?: fps, fps),
+            minimum = if (active) minOf(stats.minimum ?: fps, fps) else stats.minimum,
+            average = if (count > 0) (sum / count).toFloat() else null,
+            maximum = if (active) maxOf(stats.maximum ?: fps, fps) else stats.maximum,
             drops = stats.drops + if (drop) 1 else 0,
             stability = FpsStability.percent(histogram),
             history = points.toList(),

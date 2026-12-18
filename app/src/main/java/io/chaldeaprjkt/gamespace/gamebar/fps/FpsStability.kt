@@ -18,14 +18,18 @@ object FpsStability {
         hist[fps.roundToInt().coerceIn(1, MAX_FPS)]++
     }
 
+    // Runs on every FPS report, so avoid allocating
     fun percent(hist: IntArray): Int? {
-        val total = hist.sum()
+        var total = 0
+        for (count in hist) total += count
         if (total < MIN_SAMPLES) return null
-        var seen = 0
-        val median = hist.indices.first { seen += hist[it]; seen * 2 > total }
-        val stable = hist.indices
-            .filter { abs(it - median) <= median * TOLERANCE }
-            .sumOf { hist[it] }
+        var median = 0
+        var seen = hist[0]
+        while (seen * 2 <= total) seen += hist[++median]
+        var stable = 0
+        for (fps in hist.indices) {
+            if (abs(fps - median) <= median * TOLERANCE) stable += hist[fps]
+        }
         return stable * 100 / total
     }
 }
