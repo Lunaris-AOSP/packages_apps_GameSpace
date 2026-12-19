@@ -6,7 +6,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -29,10 +28,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.chaldeaprjkt.gamespace.R
-import io.chaldeaprjkt.gamespace.gamebar.fps.FpsStats
 import kotlin.math.abs
 import kotlin.math.ceil
-import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 internal enum class ChartUnit {
@@ -56,39 +53,6 @@ internal fun elapsedText(milliseconds: Long): String =
 internal fun fpsCeiling(history: List<MetricPoint>): Float {
     val maximum = history.maxOfOrNull { it.value ?: 0f } ?: 0f
     return (ceil(maximum / 15) * 15).coerceAtLeast(30f)
-}
-
-@Composable
-internal fun CompactFpsChart(stats: FpsStats, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val latest = stats.history.lastOrNull()?.timeMs ?: 0L
-    Surface(
-        onClick = onClick,
-        shape = MaterialTheme.shapes.large,
-        color = colors.surfaceContainerHighest,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
-            if (stats.history.isNotEmpty()) {
-                ChartPlot(
-                    primary = stats.history,
-                    secondary = emptyList(),
-                    startMs = maxOf(stats.history.first().timeMs, latest - 120_000L),
-                    endMs = latest,
-                    ceiling = fpsCeiling(stats.history),
-                    stepped = false,
-                    selectedTime = null,
-                    modifier = Modifier.fillMaxWidth().height(33.dp),
-                )
-            }
-            val summary = if (stats.minimum != null && stats.average != null && stats.maximum != null) {
-                stringResource(R.string.fps_stats, stats.minimum.roundToInt(), stats.average.roundToInt(), stats.maximum.roundToInt())
-            } else {
-                stringResource(R.string.panel_fps_waiting)
-            }
-            Text(summary, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-        }
-    }
 }
 
 @Composable

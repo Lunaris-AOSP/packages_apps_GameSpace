@@ -57,21 +57,21 @@ internal fun PerformanceDetails(
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 3.dp),
+            modifier = Modifier.fillMaxWidth().padding(PanelStyle.Padding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.panel_back_to_live))
+            PanelIconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.panel_back_to_live), Modifier.size(20.dp))
             }
             Text(
                 stringResource(screen.title),
-                Modifier.weight(1f).padding(horizontal = 4.dp),
-                style = MaterialTheme.typography.titleLarge,
+                Modifier.weight(1f).padding(horizontal = 12.dp),
+                style = MaterialTheme.typography.titleLargeEmphasized,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Rounded.Close, stringResource(R.string.cd_dismiss))
+            PanelIconButton(onClick = onClose) {
+                Icon(Icons.Rounded.Close, stringResource(R.string.cd_dismiss), Modifier.size(20.dp))
             }
         }
         Column(
@@ -448,11 +448,11 @@ private fun BatteryDetails(monitor: SessionPerformanceMonitor) {
 private fun DetailCard(content: @Composable ColumnScope.() -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
+        shape = PanelStyle.CardShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(
-            modifier = Modifier.padding(11.dp),
+            modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
             content = content,
         )

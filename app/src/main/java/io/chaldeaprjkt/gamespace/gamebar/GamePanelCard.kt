@@ -50,7 +50,13 @@ import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
@@ -63,6 +69,8 @@ import androidx.compose.ui.layout.*
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
@@ -131,9 +139,9 @@ internal fun GamePanelCard(
         modifier = Modifier
             .width(panelWidth)
             .wrapContentHeight(),
-        shape = RoundedCornerShape(28.dp),
+        shape = PanelStyle.PanelShape,
         elevation = CardDefaults.cardElevation(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
         GamePanelContent(
             appSettings = appSettings,
@@ -228,38 +236,38 @@ private fun GamePanelContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(scrollState)
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(PanelStyle.Padding),
+            verticalArrangement = Arrangement.spacedBy(PanelStyle.SectionGap),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (gameIcon != null) {
                     Image(
                         painter = rememberDrawablePainter(gameIcon),
                         contentDescription = title,
                         modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp)),
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(14.dp)),
                     )
                 }
                 Column(Modifier.weight(1f)) {
                     Text(time, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                    Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(title, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    IconButton(onClick = { navigate(PanelScreen.Edit) }, modifier = Modifier.size(48.dp)) {
+                    PanelIconButton(onClick = { navigate(PanelScreen.Edit) }) {
                         Icon(
                             painterResource(R.drawable.materialsymbols_ic_edit_rounded_filled),
                             stringResource(R.string.cd_edit_tiles),
                             modifier = Modifier.size(20.dp),
                         )
                     }
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
+                    PanelIconButton(onClick = onDismiss) {
                         Icon(
                             Icons.Rounded.Close,
                             stringResource(R.string.cd_dismiss),
@@ -274,7 +282,7 @@ private fun GamePanelContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(28.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                         .horizontalScroll(rememberScrollState())
                         .padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -282,29 +290,24 @@ private fun GamePanelContent(
                     quickStartApps.forEach { app -> key(app.packageName) { QuickStartAppIcon(app, onDismiss) } }
                 }
             }
-            tileRepository.tiles.firstOrNull { it.id == "boost_memory" }?.let { boost ->
-                FilledTonalButton(
-                    onClick = boost::toggle,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 38.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-                ) {
-                    Icon(painterResource(boost.icon), null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(boost.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                listOf(R.string.panel_live, R.string.panel_controls).forEachIndexed { index, label ->
-                    SegmentedButton(
-                        selected = controls == (index == 1),
-                        onClick = { controls = index == 1 },
-                        shape = SegmentedButtonDefaults.itemShape(index, 2)
-                    ) { Text(stringResource(label)) }
-                }
+            val sections = listOf(
+                R.string.panel_live to Icons.Rounded.Speed,
+                R.string.panel_controls to Icons.Rounded.Tune,
+            )
+            ConnectedChoiceRow(
+                count = sections.size,
+                selected = if (controls) 1 else 0,
+                onSelect = { controls = it == 1 },
+                checkedContainerColor = MaterialTheme.colorScheme.secondary,
+                checkedContentColor = MaterialTheme.colorScheme.onSecondary,
+            ) { index ->
+                val (label, icon) = sections[index]
+                Icon(icon, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             AnimatedContent(targetState = controls, label = "dashboard section") { showControls ->
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(PanelStyle.SectionGap)) {
                     if (showControls) {
                         GameModeSelector(selectedMode, onModeChange)
                         PanelContent(interactor, tileRepository, tileColumns)
@@ -318,6 +321,7 @@ private fun GamePanelContent(
                         LiveStats(
                             performance, fpsInteractor, tileRepository.isFpsGraphVisible.value,
                             selectedCpu, onCpuSelected,
+                            boost = tileRepository.tiles.firstOrNull { it.id == "boost_memory" },
                             onDetails = navigate,
                         )
                     }
@@ -341,53 +345,46 @@ fun PanelContent(
         derivedStateOf { tiles.filterNot { it.id == "boost_memory" }.chunked(tilesPerPage) }
     }
     val pagerState = rememberPagerState { pages.size }
-    val tileHeight = with(LocalDensity.current) { (32.sp.toDp() + 28.dp).coerceAtLeast(76.dp) }
+    val tileHeight = with(LocalDensity.current) { (32.sp.toDp() + 40.dp).coerceAtLeast(76.dp) }
+    val pageRows = pages.maxOfOrNull { (it.size + columns - 1) / columns } ?: 0
 
     Column(
-        modifier = modifier.padding(start = 4.dp, end = 4.dp, bottom = 0.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(PanelStyle.SectionGap)
     ) {
-        if (tileRepository.isBrightnessVisible.value) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
-                    .padding(start = 8.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                BrightnessSlider(interactor = interactor)
-            }
-        }
+        if (tileRepository.isBrightnessVisible.value) BrightnessSlider(interactor)
 
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxWidth(),
-            key = { pageIndex -> "page_$pageIndex" }
-        ) { pageIndex ->
-            val pageTiles = pages.getOrNull(pageIndex).orEmpty()
+        if (pageRows > 0) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxWidth(),
+                pageSpacing = PanelStyle.SectionGap,
+                key = { pageIndex -> "page_$pageIndex" }
+            ) { pageIndex ->
+                val pageTiles = pages.getOrNull(pageIndex).orEmpty()
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(tileHeight * 2 + 8.dp)
-                    .padding(horizontal = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Top)
-            ) {
-                pageTiles.chunked(columns).forEach { rowTiles ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        rowTiles.forEach { tile ->
-                            key(tile.id) {
-                                TileButton(
-                                    tile = tile,
-                                    modifier = Modifier.weight(1f).height(tileHeight)
-                                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(tileHeight * pageRows + PanelStyle.TileGap * (pageRows - 1)),
+                    verticalArrangement = Arrangement.spacedBy(PanelStyle.TileGap, Alignment.Top)
+                ) {
+                    pageTiles.chunked(columns).forEach { rowTiles ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(PanelStyle.TileGap)
+                        ) {
+                            rowTiles.forEach { tile ->
+                                key(tile.id) {
+                                    TileButton(
+                                        tile = tile,
+                                        modifier = Modifier.weight(1f).height(tileHeight)
+                                    )
+                                }
                             }
-                        }
-                        repeat(columns - rowTiles.size) {
-                            Spacer(modifier = Modifier.weight(1f))
+                            repeat(columns - rowTiles.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
                         }
                     }
                 }
@@ -396,29 +393,35 @@ fun PanelContent(
 
         if (pages.size > 1) {
             Row(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally),
+                modifier = Modifier.align(Alignment.CenterHorizontally),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                repeat(pages.size) { index ->
-                    val isSelected = index == pagerState.currentPage
-                    Box(
-                        modifier = Modifier
-                            .size(if (isSelected) 8.dp else 6.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (isSelected)
-                                    MaterialTheme.colorScheme.primary
-                                else
-                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-                            )
-                    )
-                }
+                repeat(pages.size) { index -> PageDot(selected = index == pagerState.currentPage) }
             }
         }
     }
 }
 
+@Composable
+private fun PageDot(selected: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val width by animateDpAsState(
+        if (selected) 18.dp else 6.dp,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "page dot width",
+    )
+    val color by animateColorAsState(
+        if (selected) colors.primary else colors.outlineVariant,
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "page dot color",
+    )
+    Box(
+        Modifier
+            .height(6.dp)
+            .width(width.coerceAtLeast(6.dp))
+            .background(color, CircleShape)
+    )
+}
 
 @Composable
 fun TileEditPanel(
@@ -444,24 +447,32 @@ fun TileEditPanel(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(max = maxHeight)
-            .padding(top = 4.dp, start = 12.dp, end = 12.dp, bottom = 12.dp)
+            .padding(top = 8.dp, start = 12.dp, end = 12.dp, bottom = 12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onClose) {
+            PanelIconButton(onClick = onClose) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = stringResource(R.string.back)
+                    contentDescription = stringResource(R.string.back),
+                    modifier = Modifier.size(20.dp),
                 )
             }
-            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                stringResource(R.string.cd_edit_tiles),
+                Modifier.weight(1f).padding(horizontal = 12.dp),
+                style = MaterialTheme.typography.titleLargeEmphasized,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Button(
                 onClick = {
                     tileRepository.updateTileSelection(dragDropState.tileIds())
                     onClose()
-                }
+                },
+                shapes = ButtonDefaults.shapes(),
             ) {
                 Text(stringResource(R.string.save))
             }
@@ -479,8 +490,8 @@ fun TileEditPanel(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
-                .padding(12.dp)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest, PanelStyle.CardShape)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             Text(stringResource(R.string.panel_options), style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(8.dp))
@@ -492,7 +503,7 @@ fun TileEditPanel(
             )
 
             SettingToggleRow(
-                title = stringResource(R.string.fps_graph),
+                title = stringResource(R.string.panel_fps_details),
                 checked = tileRepository.isFpsGraphVisible.value,
                 onCheckedChange = { tileRepository.setFpsGraphEnabled(it) }
             )
@@ -770,29 +781,34 @@ fun TileButton(tile: TileAction, modifier: Modifier = Modifier) {
     val isEnabled by tile.observeEnabled()
     val colors = MaterialTheme.colorScheme
     val background by animateColorAsState(
-        if (isEnabled) colors.primaryContainer else colors.surfaceContainerHighest,
+        if (isEnabled) colors.primary else colors.surfaceContainerHighest,
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "tile color"
     )
     val corner by animateDpAsState(
-        if (isEnabled) 20.dp else 12.dp,
+        if (isEnabled) 28.dp else 16.dp,
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "tile shape"
     )
     Surface(
         onClick = tile::toggle,
-        modifier = modifier,
-        shape = RoundedCornerShape(corner),
+        modifier = if (tile is FixedActionTile || tile is RefreshRateTile) modifier else modifier.semantics {
+            role = Role.Switch
+            toggleableState = ToggleableState(isEnabled)
+        },
+        shape = RoundedCornerShape(corner.coerceAtLeast(0.dp)),
         color = background,
-        contentColor = if (isEnabled) colors.onPrimaryContainer else colors.onSurfaceVariant
+        contentColor = if (isEnabled) colors.onPrimary else colors.onSurfaceVariant
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 4.dp),
+            modifier = Modifier.padding(start = 4.dp, top = 12.dp, end = 4.dp, bottom = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
         ) {
-            Icon(painterResource(tile.icon), null, Modifier.size(22.dp))
-            Text(tile.label, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Icon(painterResource(tile.icon), null, Modifier.size(24.dp))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Text(tile.label, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }
@@ -838,7 +854,14 @@ fun BrightnessSlider(interactor: BrightnessInteractor) {
             }
     }
 
-    Row {
+    val colors = MaterialTheme.colorScheme
+    val sliderLabel = stringResource(R.string.brightness_slider)
+    val interactionSource = remember { MutableInteractionSource() }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(PanelStyle.SectionGap),
+    ) {
         Slider(
             value = sliderPosition,
             onValueChange = { newValue ->
@@ -850,25 +873,49 @@ fun BrightnessSlider(interactor: BrightnessInteractor) {
             onValueChangeFinished = {
                 userIsAdjusting = false
             },
-            enabled = true,
-            valueRange = 0f..1f,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).semantics { contentDescription = sliderLabel },
+            interactionSource = interactionSource,
+            thumb = {
+                SliderDefaults.Thumb(interactionSource, thumbSize = DpSize(4.dp, 48.dp))
+            },
+            track = { state ->
+                Box(contentAlignment = Alignment.CenterStart) {
+                    SliderDefaults.Track(
+                        sliderState = state,
+                        trackCornerSize = 14.dp,
+                        modifier = Modifier.height(40.dp),
+                        colors = SliderDefaults.colors(inactiveTrackColor = colors.surfaceContainerHighest),
+                    )
+                    Icon(
+                        painterResource(R.drawable.materialsymbols_ic_brightness_7_rounded_filled),
+                        contentDescription = null,
+                        tint = if (state.value > 0.18f) colors.onPrimary else colors.onSurfaceVariant,
+                        modifier = Modifier
+                            .padding(start = 12.dp)
+                            .size(20.dp)
+                            .graphicsLayer { alpha = if (state.value in 0.02f..0.18f) 0f else 1f },
+                    )
+                }
+            },
         )
 
-        IconButton(
-            onClick = { interactor.toggleAutoMode() },
+        FilledTonalIconToggleButton(
+            checked = isAuto == true,
+            onCheckedChange = { interactor.toggleAutoMode() },
+            shapes = IconButtonDefaults.toggleableShapes(),
+            modifier = Modifier.size(40.dp),
             enabled = brightnessInfo != null,
-            modifier = Modifier.padding(start = 8.dp)
+            colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
+                containerColor = colors.surfaceContainerHighest,
+                contentColor = colors.onSurfaceVariant,
+                checkedContainerColor = colors.primary,
+                checkedContentColor = colors.onPrimary,
+            ),
         ) {
             Icon(
-                painter =
-                    if (isAuto == true)
-                        painterResource(R.drawable.materialsymbols_ic_brightness_auto_rounded_filled)
-                    else
-                        painterResource(R.drawable.materialsymbols_ic_brightness_7_rounded_filled),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp)
+                painterResource(R.drawable.materialsymbols_ic_brightness_auto_rounded_filled),
+                contentDescription = stringResource(R.string.panel_auto_brightness),
+                modifier = Modifier.size(20.dp),
             )
         }
     }
@@ -880,45 +927,24 @@ fun GameModeSelector(
     onModeSelected: (GameMode) -> Unit
 ) {
     val modes = GameMode.values()
-    val haptic = LocalHapticFeedback.current
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        modes.forEach { mode ->
-            val isSelected = mode == selectedMode
-
-            val colors = MaterialTheme.colorScheme
-            val background by animateColorAsState(
-                if (isSelected) colors.secondaryContainer else colors.surfaceContainerHighest,
-                label = "game mode"
+    ConnectedChoiceRow(
+        count = modes.size,
+        selected = selectedMode.ordinal,
+        onSelect = { onModeSelected(modes[it]) },
+        checkedContainerColor = MaterialTheme.colorScheme.primary,
+        checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+        minHeight = 56.dp,
+    ) { index ->
+        val mode = modes[index]
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Icon(mode.icon, null, Modifier.size(20.dp))
+            Text(
+                stringResource(mode.label),
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(42.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(background)
-                    .clickable {
-                        if (!isSelected) {
-                            onModeSelected(mode)
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        }
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = mode.icon,
-                    contentDescription = stringResource(mode.label),
-                    tint = if (isSelected) colors.onSecondaryContainer else colors.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
         }
     }
 }
@@ -928,7 +954,7 @@ fun QuickStartAppSidebar(apps: List<AppInfo>, maxHeight: Dp, onAppLaunched: () -
     Column(
         modifier = Modifier.width(56.dp).heightIn(max = maxHeight)
             .clip(RoundedCornerShape(28.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -1080,19 +1106,19 @@ fun CrosshairSettingsCard(
     var isExpanded by remember { mutableStateOf(false) }
 
     val presetColors = listOf(
-        0xFF00FF00.toInt() to Color(0xFF00FF00), // Green
-        0xFFFF0000.toInt() to Color(0xFFFF0000), // Red
-        0xFF00FFFF.toInt() to Color(0xFF00FFFF), // Cyan
-        0xFFFFFF00.toInt() to Color(0xFFFFFF00), // Yellow
-        0xFFFFFFFF.toInt() to Color(0xFFFFFFFF), // White
-        0xFF2196F3.toInt() to Color(0xFF2196F3)  // Blue
+        0xFF00FF00.toInt() to Color(0xFF00FF00),
+        0xFFFF0000.toInt() to Color(0xFFFF0000),
+        0xFF00FFFF.toInt() to Color(0xFF00FFFF),
+        0xFFFFFF00.toInt() to Color(0xFFFFFF00),
+        0xFFFFFFFF.toInt() to Color(0xFFFFFFFF),
+        0xFF2196F3.toInt() to Color(0xFF2196F3)
     )
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
-            .padding(12.dp),
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, PanelStyle.CardShape)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
@@ -1383,18 +1409,18 @@ fun MusicPlayerCard(
         } while (advancing && isActive)
     }
     val playShape by animateDpAsState(
-        if (isPlaying) 12.dp else 19.dp,
+        if (isPlaying) 14.dp else 24.dp,
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "playback shape"
     )
-    Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    Surface(modifier = modifier.fillMaxWidth(), shape = PanelStyle.CardShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest) {
         BoxWithConstraints(Modifier.fillMaxWidth().padding(8.dp)) {
-            val compact = maxWidth < 252.dp * LocalDensity.current.fontScale
+            val compact = maxWidth < 264.dp * LocalDensity.current.fontScale
             val details = @Composable { width: Modifier ->
                 Row(width, verticalAlignment = Alignment.CenterVertically) {
                     Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.tertiaryContainer) {
-                        Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                             val art = albumArt
                             if (art != null) {
                                 Image(art.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -1403,9 +1429,9 @@ fun MusicPlayerCard(
                             }
                         }
                     }
-                    Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                    Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
                         Text(if (hasActiveMedia) trackTitle else stringResource(R.string.no_music_playing),
-                            style = MaterialTheme.typography.titleSmall, maxLines = 1, modifier = Modifier.basicMarquee())
+                            style = MaterialTheme.typography.titleSmallEmphasized, maxLines = 1, modifier = Modifier.basicMarquee())
                         Text(if (hasActiveMedia) artistName else stringResource(R.string.tap_to_play),
                             style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1423,26 +1449,25 @@ fun MusicPlayerCard(
             val controls = @Composable {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    IconButton(onClick = musicController::skipToPrevious, modifier = Modifier.size(32.dp)) {
-                        Icon(painterResource(R.drawable.ic_arrow_right), stringResource(R.string.panel_previous), Modifier.size(18.dp))
+                    IconButton(onClick = musicController::skipToPrevious, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.panel_previous), Modifier.size(24.dp))
                     }
                     FilledIconButton(
                         onClick = musicController::togglePlayPause,
-                        modifier = Modifier.size(38.dp),
-                        shape = RoundedCornerShape(playShape),
+                        modifier = Modifier.size(48.dp),
+                        shape = RoundedCornerShape(playShape.coerceAtLeast(0.dp)),
                     ) {
                         Crossfade(isPlaying, label = "playback") { playing ->
                             Icon(
-                                painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
+                                if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                 stringResource(if (playing) R.string.panel_pause else R.string.panel_play),
-                                Modifier.size(20.dp),
+                                Modifier.size(24.dp),
                             )
                         }
                     }
-                    IconButton(onClick = musicController::skipToNext, modifier = Modifier.size(32.dp)) {
-                        Icon(painterResource(R.drawable.ic_arrow_left), stringResource(R.string.panel_next), Modifier.size(18.dp))
+                    IconButton(onClick = musicController::skipToNext, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.Rounded.SkipNext, stringResource(R.string.panel_next), Modifier.size(24.dp))
                     }
                 }
             }

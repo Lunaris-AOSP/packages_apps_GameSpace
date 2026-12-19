@@ -252,6 +252,7 @@
     <string name="tap_to_play">Tap to start playing</string>
     <string name="panel_live">Live</string>
     <string name="panel_controls">Controls</string>
+    <string name="panel_auto_brightness">Auto brightness</string>
     <string name="panel_ping">DNS ping %1$s</string>
     <string name="panel_ms">%1$d ms</string>
     <string name="panel_mhz">%1$d MHz</string>
