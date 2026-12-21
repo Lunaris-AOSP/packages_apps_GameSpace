@@ -31,7 +31,8 @@ import javax.inject.Inject
 class PerAppSettingsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val systemSettings: SystemSettings,
-    private val gameModeUtils: GameModeUtils
+    private val gameModeUtils: GameModeUtils,
+    private val vulkanDriverManager: VulkanDriverManager
 ) : ViewModel() {
 
     var packageName by mutableStateOf("")
@@ -99,6 +100,7 @@ class PerAppSettingsViewModel @Inject constructor(
 
     fun unregisterGame() {
         gameModeUtils.setAngleDriverChoice(packageName, GameModeUtils.DRIVER_CHOICE_DEFAULT)
+        vulkanDriverManager.setDriver(packageName, null)
         val games = systemSettings.userGames.toMutableList()
         games.removeIf { it.packageName == packageName }
         systemSettings.userGames = games

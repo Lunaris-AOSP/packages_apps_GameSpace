@@ -12,6 +12,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.graphics.drawable.Drawable
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -19,6 +20,8 @@ import android.os.SystemProperties
 import android.os.UserHandle
 import android.os.Vibrator
 import android.provider.Settings
+import android.util.Log
+import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -34,6 +37,8 @@ import io.chaldeaprjkt.gamespace.data.GameConfig
 import io.chaldeaprjkt.gamespace.data.GameOptimizationManager
 import io.chaldeaprjkt.gamespace.data.SystemSettings
 import io.chaldeaprjkt.gamespace.data.UserGame
+import io.chaldeaprjkt.gamespace.data.VulkanDriver
+import io.chaldeaprjkt.gamespace.data.VulkanDriverManager
 import io.chaldeaprjkt.gamespace.gamebar.RefreshRateLock
 import io.chaldeaprjkt.gamespace.utils.GameModeUtils
 import javax.inject.Inject
@@ -59,6 +64,7 @@ constructor(
     private val systemSettings: SystemSettings,
     private val gameModeUtils: GameModeUtils,
     private val gameOptimization: GameOptimizationManager,
+    private val vulkanDriverManager: VulkanDriverManager,
 ) : ViewModel() {
 
     var callOverlayEnabled by mutableStateOf(appSettings.callOverlayEnabled)
@@ -198,7 +204,16 @@ constructor(
     var message by mutableStateOf<String?>(null)
         private set
 
+    val vulkanDriversSupported = vulkanDriverManager.isSupported
+
+    var vulkanDrivers by mutableStateOf<List<VulkanDriver>>(emptyList())
+        private set
+
+    var vulkanDriverImporting by mutableStateOf(false)
+        private set
+
     private var gamesJob: Job? = null
+    private var driversJob: Job? = null
     private val preferenceListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> refreshPreferences() }
     private val settingsObserver =
@@ -209,6 +224,7 @@ constructor(
         }
 
     init {
+        loadVulkanDrivers()
         appSettings.registerListener(preferenceListener)
         listOf("gamespace_game_list", "gamespace_auto_game_detect", "bypass_charge_enabled")
             .forEach {
@@ -546,6 +562,7 @@ constructor(
             }
         if (info?.category == ApplicationInfo.CATEGORY_GAME) updateDeniedList(packageName, true)
         gameModeUtils.setAngleDriverChoice(packageName, GameModeUtils.DRIVER_CHOICE_DEFAULT)
+        vulkanDriverManager.setDriver(packageName, null)
         systemSettings.userGames =
             systemSettings.userGames.filterNot { it.packageName == packageName }
         gameModeUtils.setIntervention(packageName, null)
@@ -585,5 +602,73 @@ constructor(
 
     fun updateAngleDriverChoice(packageName: String, choice: String) {
         gameModeUtils.setAngleDriverChoice(packageName, choice)
+    }
+
+    private fun loadVulkanDrivers() {
+        if (!vulkanDriversSupported) return
+        driversJob?.cancel()
+        driversJob =
+            viewModelScope.launch {
+                vulkanDrivers =
+                    withContext(Dispatchers.IO) {
+                        runCatching { vulkanDriverManager.getDrivers() }
+                            .onFailure { Log.w(TAG, "Unable to load Vulkan drivers", it) }
+                            .getOrDefault(emptyList())
+                    }
+            }
+    }
+
+    fun importVulkanDriver(uri: Uri) {
+        if (vulkanDriverImporting) return
+        vulkanDriverImporting = true
+        viewModelScope.launch {
+            val result =
+                withContext(Dispatchers.IO) {
+                    runCatching { vulkanDriverManager.importDriver(uri) }
+                }
+            vulkanDriverImporting = false
+            val error = result.exceptionOrNull()
+            if (error != null) Log.w(TAG, "Unable to import Vulkan driver", error)
+            showToast(
+                when (error) {
+                    null -> R.string.vulkan_driver_imported
+                    is IllegalArgumentException -> R.string.vulkan_driver_invalid
+                    else -> R.string.vulkan_driver_import_failed
+                }
+            )
+            loadVulkanDrivers()
+        }
+    }
+
+    fun removeVulkanDriver(id: String) {
+        viewModelScope.launch {
+            val result =
+                withContext(Dispatchers.IO) {
+                    runCatching { vulkanDriverManager.removeDriver(id) }
+                }
+            result.onFailure {
+                Log.w(TAG, "Unable to remove Vulkan driver", it)
+                showToast(R.string.vulkan_driver_remove_failed)
+            }
+            loadVulkanDrivers()
+        }
+    }
+
+    fun canUseVulkanDriver(packageName: String): Boolean =
+        vulkanDriversSupported && vulkanDriverManager.canUseDriver(packageName)
+
+    fun getVulkanDriver(packageName: String): String? = vulkanDriverManager.getDriver(packageName)
+
+    fun updateVulkanDriver(packageName: String, id: String?) {
+        vulkanDriverManager.setDriver(packageName, id)
+        showToast(R.string.vulkan_driver_restart)
+    }
+
+    private fun showToast(text: Int) {
+        Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+    }
+
+    companion object {
+        private const val TAG = "GameSpaceSettings"
     }
 }

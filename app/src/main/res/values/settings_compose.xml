@@ -24,6 +24,21 @@
     <string name="game_driver_default">Default</string>
     <string name="game_driver_angle" translatable="false">ANGLE</string>
     <string name="game_driver_native">Native</string>
+    <string name="vulkan_drivers_title">Vulkan drivers</string>
+    <string name="vulkan_drivers_summary">Import Turnip drivers to use in your games</string>
+    <string name="vulkan_drivers_warning">Import a Turnip driver as a ZIP or SO file, then choose it in a game\'s options. Drivers run inside the game, so only import files you trust.</string>
+    <string name="vulkan_drivers_imported">Imported drivers</string>
+    <string name="vulkan_driver_title">Vulkan driver</string>
+    <string name="vulkan_driver_system">System default</string>
+    <string name="vulkan_driver_import">Import driver</string>
+    <string name="vulkan_driver_importing">Importing\u2026</string>
+    <string name="vulkan_driver_imported">Driver imported</string>
+    <string name="vulkan_driver_invalid">This file is not a compatible Vulkan driver</string>
+    <string name="vulkan_driver_import_failed">Could not import the driver</string>
+    <string name="vulkan_driver_remove_failed">Could not remove the driver</string>
+    <string name="vulkan_driver_remove_title">Remove driver</string>
+    <string name="vulkan_driver_remove_message">Remove %1$s? Games using it will go back to the system driver.</string>
+    <string name="vulkan_driver_restart">Restart the game to apply the driver</string>
     <string name="app_picker_search">Search apps</string>
     <string name="app_picker_empty">No apps to show</string>
     <string name="app_picker_no_results">No matching apps</string>

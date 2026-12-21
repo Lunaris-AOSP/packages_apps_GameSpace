@@ -40,6 +40,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var picker by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedGame by rememberSaveable { mutableStateOf<String?>(null) }
+    var driversSheet by rememberSaveable { mutableStateOf(false) }
     val gamesScroll = rememberLazyListState()
     val settingsScroll = rememberLazyListState()
     val crosshairScroll = rememberLazyListState()
@@ -139,6 +140,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                             viewModel,
                             settingsScroll,
                             { openPicker("quick_start") },
+                            { driversSheet = true },
                             bottomPadding = padding.calculateBottomPadding(),
                         )
                     else ->
@@ -161,8 +163,19 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     selectedGame?.let { packageName ->
         val game = viewModel.registeredGames.firstOrNull { it.packageName == packageName }
         if (game != null) {
-            GameOptionsSheet(game, viewModel, onDismiss = { selectedGame = null })
+            GameOptionsSheet(
+                game,
+                viewModel,
+                onManageDrivers = {
+                    selectedGame = null
+                    driversSheet = true
+                },
+                onDismiss = { selectedGame = null },
+            )
         }
+    }
+    if (driversSheet) {
+        VulkanDriversSheet(viewModel, onDismiss = { driversSheet = false })
     }
 }
 
@@ -320,6 +333,7 @@ private fun OptionsPage(
     viewModel: SettingsViewModel,
     listState: LazyListState,
     onQuickStart: () -> Unit,
+    onVulkanDrivers: () -> Unit,
     bottomPadding: Dp,
 ) {
     var choice by rememberSaveable { mutableStateOf<String?>(null) }
@@ -548,6 +562,13 @@ private fun OptionsPage(
                     viewModel.cacheManagement,
                     viewModel::updateCacheManagement,
                 )
+                if (viewModel.vulkanDriversSupported) {
+                    SettingsAction(
+                        stringResource(R.string.vulkan_drivers_title),
+                        stringResource(R.string.vulkan_drivers_summary),
+                        onVulkanDrivers,
+                    )
+                }
                 if (viewModel.isBypassSupported) {
                     SettingsToggle(
                         stringResource(R.string.bypass_charge_enabled_title),
