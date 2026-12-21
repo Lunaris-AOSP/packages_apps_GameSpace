@@ -38,7 +38,7 @@
     <string name="vulkan_driver_remove_failed">Could not remove the driver</string>
     <string name="vulkan_driver_remove_title">Remove driver</string>
     <string name="vulkan_driver_remove_message">Remove %1$s? Games using it will go back to the system driver.</string>
-    <string name="vulkan_driver_restart">Restart the game to apply the driver</string>
+    <string name="vulkan_driver_restart">Driver changed. Reopen the game to use it</string>
     <string name="app_picker_search">Search apps</string>
     <string name="app_picker_empty">No apps to show</string>
     <string name="app_picker_no_results">No matching apps</string>

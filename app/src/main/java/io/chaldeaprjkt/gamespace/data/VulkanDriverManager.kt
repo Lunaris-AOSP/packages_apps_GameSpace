@@ -5,6 +5,7 @@
 
 package io.chaldeaprjkt.gamespace.data
 
+import android.app.ActivityManager
 import android.app.IGameManagerService
 import android.content.Context
 import android.content.pm.ApplicationInfo
@@ -93,6 +94,14 @@ class VulkanDriverManager @Inject constructor(
 
     fun setDriver(packageName: String, id: String?) =
         GameDriverUtils.setDriver(context.contentResolver, packageName, id)
+
+    fun switchDriver(packageName: String, id: String?): Boolean {
+        if (getDriver(packageName) == id) return false
+        setDriver(packageName, id)
+        context.getSystemService(ActivityManager::class.java)
+            .forceStopPackageAsUser(packageName, ActivityManager.getCurrentUser())
+        return true
+    }
 
     private fun install(name: String, library: File) {
         ParcelFileDescriptor.open(library, ParcelFileDescriptor.MODE_READ_ONLY).use {

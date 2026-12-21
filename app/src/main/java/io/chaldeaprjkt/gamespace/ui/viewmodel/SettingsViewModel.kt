@@ -660,8 +660,9 @@ constructor(
     fun getVulkanDriver(packageName: String): String? = vulkanDriverManager.getDriver(packageName)
 
     fun updateVulkanDriver(packageName: String, id: String?) {
-        vulkanDriverManager.setDriver(packageName, id)
-        showToast(R.string.vulkan_driver_restart)
+        if (vulkanDriverManager.switchDriver(packageName, id)) {
+            showToast(R.string.vulkan_driver_restart)
+        }
     }
 
     private fun showToast(text: Int) {
