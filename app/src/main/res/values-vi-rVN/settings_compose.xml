@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!--
+    Copyright (C) 2024-2026 Lunaris AOSP
+    SPDX-License-Identifier: Apache-2.0
+--><resources>
+    <string name="settings_tab_games">Trò chơi</string>
+    <string name="settings_tab_settings">Cài đặt</string>
+    <string name="settings_library_subtitle">Thư viện game của bạn, sẵn sàng chiến.</string>
+    <string name="settings_options_subtitle">Tối ưu cho từng trận đấu.</string>
+    <string name="settings_crosshair_subtitle">Chọn tâm ngắm. Căn chỉnh chuẩn xác.</string>
+    <string name="settings_notifications">Cuộc gọi &amp; thông báo</string>
+    <string name="settings_display">Hiển thị &amp; cử chỉ</string>
+    <string name="settings_sidebar">Thanh bên</string>
+    <string name="library_empty_title">Thêm game yêu thích</string>
+    <string name="library_empty_summary">Thêm trò chơi để quản lý hiệu năng và công cụ trong game.</string>
+    <string name="library_hero_title">Sẵn sàng bất cứ lúc nào</string>
+    <string name="library_hero_summary">Quản lý game và cài đặt tại một nơi.</string>
+    <string name="game_options_title">Tùy chọn trò chơi</string>
+    <string name="game_remove_title">Xóa trò chơi</string>
+    <string name="game_remove_message">Xóa %1$s khỏi thư viện?</string>
+    <string name="game_remove_action">Xóa</string>
+    <string name="game_launch_unavailable">Hiện không thể khởi chạy trò chơi này.</string>
+    <string name="game_driver_default">Mặc định</string>
+    <string name="game_driver_native">Gốc (Native)</string>
+    <string name="app_picker_search">Tìm ứng dụng</string>
+    <string name="app_picker_empty">Không có ứng dụng nào</string>
+    <string name="app_picker_no_results">Không có ứng dụng phù hợp</string>
+    <string name="app_picker_load_error">Không thể tải danh sách ứng dụng</string>
+    <string name="action_retry">Thử lại</string>
+    <string name="action_back">Quay lại</string>
+    <string name="search_clear">Xóa tìm kiếm</string>
+    <string name="crosshair_preview">Xem trước tâm ngắm</string>
+    <string name="crosshair_appearance">Giao diện</string>
+    <string name="crosshair_position">Vị trí</string>
+    <string name="settings_value_dp">%1$d dp</string>
+    <string name="settings_value_percent">%1$d%%</string>
+    <plurals name="library_game_count">
+        <item quantity="one">%d trò chơi</item>
+        <item quantity="other">%d trò chơi</item>
+    </plurals>
+    <plurals name="quick_start_app_count">
+        <item quantity="one">Đã chọn %d ứng dụng</item>
+        <item quantity="other">Đã chọn %d ứng dụng</item>
+    </plurals>
+</resources>

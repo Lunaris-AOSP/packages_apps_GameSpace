@@ -1,154 +1,288 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <!--
      SPDX-FileCopyrightText: crDroid Android Project
      SPDX-FileCopyrightText: Chaldeaprjkt
      SPDX-License-Identifier: Apache-2.0
--->
-<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+--><resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+
     <!-- Game Space -->
-    <string name="settings_title">Không gian trò chơi</string>
-    <string name="app_selector_label">Chọn trò chơi của bạn</string>
-    <string name="in_game_preferences_title">Tùy chọn trong trò chơi</string>
+    <string name="settings_title">GameSpace</string>
+    <string name="app_selector_label">Chọn trò chơi</string>
+    <string name="in_game_preferences_title">Tùy chọn trong game</string>
     <string name="game_list_title">Thư viện</string>
     <string name="app_search_title">Tìm kiếm</string>
     <string name="add_game">Thêm trò chơi</string>
-    <string name="launch_game">Khởi chạy trò chơi</string>
+    <string name="launch_game">Mở trò chơi</string>
+
     <!-- Quick start apps -->
-    <string name="quick_start_apps_title">Mở nhanh ứng dụng</string>
-    <string name="quick_start_apps_summary">Chọn ứng dụng để mở nhanh</string>
+    <string name="quick_start_apps_title">Ứng dụng mở nhanh</string>
+    <string name="quick_start_apps_summary">Chọn các ứng dụng để mở nhanh</string>
+
     <!-- Auto brightness -->
     <string name="auto_brightness_disabled_title">Tắt độ sáng tự động</string>
-    <string name="auto_brightness_disabled_summary">Giữ độ sáng ổn định khi ở trong trò chơi </string>
+    <string name="auto_brightness_disabled_summary">Giữ cố định độ sáng khi đang chơi game</string>
+
     <!-- Three finger swipe -->
-    <string name="three_screenshot_disabled_summary">Tạm thời tắt cử chỉ vuốt ba ngón tay khi đang trong trò chơi</string>
-    <string name="three_screenshot_disabled_title">Tắt cử chỉ vuốt ba ngón tay</string>
+    <string name="three_screenshot_disabled_summary">Tạm tắt cử chỉ vuốt ba ngón chụp màn hình khi chơi game</string>
+    <string name="three_screenshot_disabled_title">Tắt cử chỉ vuốt ba ngón</string>
+
+    <!-- Double tap to sleep -->
+    <string name="double_tap_to_sleep_title">Tắt chạm đúp để tắt màn hình</string>
+    <string name="double_tap_to_sleep_summary">Tắt chạm đúp thanh trạng thái để ngủ khi đang chơi game</string>
+
     <!-- Stay awake -->
-    <string name="stay_awake_title">Không khóa màn hình</string>
-    <string name="stay_awake_summary">Giữ màn hình bật khi đang trong trò chơi</string>
+    <string name="stay_awake_title">Luôn sáng màn hình</string>
+    <string name="stay_awake_summary">Giữ màn hình luôn bật khi đang chơi game</string>
+
     <!-- Lock gesture -->
     <string name="lock_gesture_title">Khóa cử chỉ</string>
-    <string name="lock_gesture_summary">Tắt cử chỉ màn hình khi đang trong trò chơi </string>
+    <string name="lock_gesture_summary">Tắt các cử chỉ màn hình khi đang chơi game</string>
+
     <!-- Suppress full screen intent -->
     <string name="suppress_fullscreen_intent_title">Chặn sự kiện toàn màn hình</string>
-    <string name="suppress_fullscreen_intent_summary">Ngăn các sự kiện toàn màn hình như cuộc gọi đến xuất hiện khi ở trong trò chơi</string>
+    <string name="suppress_fullscreen_intent_summary">Ngăn các thông báo toàn màn hình như cuộc gọi đến xuất hiện khi chơi game</string>
+
     <!-- Per app settings -->
-    <string name="per_app_title">Định cấu hình trò chơi</string>
+    <string name="per_app_title">Cấu hình trò chơi</string>
     <string name="per_app_mode_title">Chế độ ưu tiên</string>
-    <string name="per_app_angle_title">Sử dụng ANGLE (thử nghiệm)</string>
+    <string name="per_app_angle_title">Trình điều khiển đồ họa</string>
     <string name="per_app_unregister">Xóa %1$s khỏi thư viện</string>
+
     <!-- Disable ADB debugging -->
     <string name="adb_disabled_title">Tắt gỡ lỗi USB</string>
-    <string name="adb_disabled_summary">Tạm thời vô hiệu hóa gỡ lỗi USB ADB khi ở trong trò chơi</string>
+    <string name="adb_disabled_summary">Tạm tắt gỡ lỗi USB ADB khi đang chơi game</string>
+
     <!-- Ringer Mode -->
-    <string name="in_game_calls_title">Chế độ cuộc gọi</string>
+    <string name="in_game_calls_title">Cuộc gọi khi chơi game</string>
     <string name="in_game_calls_no_action">Không làm gì</string>
-    <string name="in_game_calls_auto_answer">Tự động trả lời</string>
+    <string name="in_game_calls_auto_answer">Tự động nghe</string>
     <string name="in_game_calls_auto_reject">Tự động từ chối</string>
-    <string name="in_game_calls_received_number">Nhận cuộc gọi từ %1$s</string>
-    <string name="in_game_calls_rejected_number">Từ chối cuộc gọi từ %1$s</string>
+    <string name="in_game_calls_received_number">Đã nhận cuộc gọi từ %1$s</string>
+    <string name="in_game_calls_rejected_number">Đã từ chối cuộc gọi từ %1$s</string>
+
     <!-- Danmaku Notification Mode -->
-    <string name="danmaku_notification_mode_title">Chế độ thông báo hiện đại</string>
-    <string name="danmaku_notification_mode_summary">Hiển thị thông báo hiện đại hay còn gọi là nhận xét về dấu đầu dòng khi trò chơi đang hoạt động</string>
+    <string name="danmaku_notification_mode_title">Thông báo kiểu Danmaku</string>
+    <string name="danmaku_notification_mode_summary">Hiển thị thông báo dạng chữ chạy ngang khi đang chơi game</string>
+
     <!-- Gamespace opacity -->
-    <string name="gamespace_menu_opacity_title">Độ mờ bảng điều khiển nổi</string>
+    <string name="gamespace_menu_opacity_title">Độ mờ menu nổi</string>
+
     <!-- Bypass charging -->
-    <string name="bypass_charge_enabled_title">Bỏ qua sạc</string>
-    <string name="bypass_charge_enabled_summary">Bật chế độ ngắt sạc khi đang chơi</string>
+    <string name="bypass_charge_enabled_title">Sạc nhánh (Bypass)</string>
+    <string name="bypass_charge_enabled_summary">Bật sạc trực tiếp không qua pin khi chơi game</string>
+
     <!-- Call overlay -->
-    <string name="call_overlay_enabled_title">Lớp phủ cuộc gọi</string>
-    <string name="call_overlay_enabled_summary">Hiển thị lớp phủ tối giản để trả lời/từ chối cuộc gọi</string>
+    <string name="incoming_call">Cuộc gọi đến…</string>
+    <string name="call_overlay_enabled_title">Cửa sổ cuộc gọi nổi</string>
+    <string name="call_overlay_enabled_summary">Hiện nút nhỏ gọn để nghe hoặc từ chối cuộc gọi</string>
+
     <!-- Ringer Mode Options -->
-    <string name="ringer_mode_title">Chế độ chuông</string>
+    <string name="ringer_mode_title">Chế độ chuông trong game</string>
     <string name="ringer_mode_silent">Im lặng</string>
     <string name="ringer_mode_vibrate">Rung</string>
     <string name="ringer_mode_normal">Bình thường</string>
     <string name="ringer_mode_no_change">Không thay đổi</string>
+
     <!-- Game Mode Labels -->
     <string name="game_mode_unsupported">Không hỗ trợ</string>
     <string name="game_mode_balanced">Cân bằng</string>
-    <string name="game_mode_performance">Hiệu suất cao</string>
+    <string name="game_mode_performance">Hiệu năng</string>
     <string name="game_mode_battery">Tiết kiệm pin</string>
+
     <!-- Game Panel -->
     <string name="save">Lưu</string>
     <string name="panel_options">Tùy chọn bảng</string>
-    <string name="brightness_slider">Thanh trượt độ sáng</string>
-    <string name="fps_graph">Đồ thị FPS</string>
+    <string name="brightness_slider">Thanh độ sáng</string>
+    <string name="fps_graph">Biểu đồ FPS</string>
     <string name="selected_tiles">Ô đã chọn</string>
     <string name="available_tiles">Ô có sẵn</string>
-    <string name="drag_tiles_here">Kéo thả ở đây</string>
-    <string name="all_tiles_added">Đã thêm tất cả các ô</string>
-    <string name="fps_stats">tối thiểu %1$d | trung bình %2$d | tối đa %3$d</string>
+    <string name="drag_tiles_here">Kéo ô vào đây</string>
+    <string name="all_tiles_added">Đã thêm tất cả ô</string>
+    <string name="fps_stats">tối thiểu %1$d | TB %2$d | tối đa %3$d</string>
+
     <!-- Tile Labels -->
-    <string name="tile_danmaku">Kiểu hiện đại</string>
-    <string name="tile_stay_awake">Không khóa màn hình</string>
-    <string name="tile_wifi">Wifi</string>
+    <string name="tile_danmaku">Danmaku</string>
+    <string name="tile_stay_awake">Luôn sáng</string>
+    <string name="tile_wifi">Wi-Fi</string>
     <string name="tile_dnd">Không làm phiền</string>
-    <string name="tile_fps_info">Thông tin FPS</string>
-    <string name="tile_auto_rotate">Tự động xoay</string>
-    <string name="tile_boost_memory">Tăng tốc bộ nhớ</string>
+    <string name="tile_fps_info">Thông số FPS</string>
+    <string name="tile_auto_rotate">Tự xoay</string>
+    <string name="tile_boost_memory">Tăng tốc RAM</string>
     <string name="tile_settings">Cài đặt</string>
-    <string name="tile_airplane_mode">Chế độ trên máy bay</string>
+    <string name="tile_airplane_mode">Chế độ máy bay</string>
     <string name="tile_bluetooth">Bluetooth</string>
     <string name="tile_mobile_data">Dữ liệu di động</string>
-    <string name="tile_touch_boost">Tăng tốc cảm ứng</string>
+    <string name="tile_touch_boost">Tăng độ nhạy cảm ứng</string>
     <string name="tile_flashlight">Đèn pin</string>
     <string name="tile_dark_mode">Chế độ tối</string>
     <string name="tile_location">Vị trí</string>
-    <string name="tile_battery_saver">Trình tiết kiệm pin</string>
+    <string name="tile_battery_saver">Tiết kiệm pin</string>
     <string name="tile_hotspot">Điểm phát sóng</string>
     <string name="tile_nfc">NFC</string>
     <string name="tile_night_light">Ánh sáng ban đêm</string>
-    <string name="tile_aod">Màn hình luôn bật</string>
-    <string name="tile_data_saver">Trình tiết kiệm dữ liệu</string>
+    <string name="tile_aod">Always On Display</string>
+    <string name="tile_data_saver">Tiết kiệm dữ liệu</string>
     <string name="tile_color_inversion">Đảo ngược màu</string>
-    <string name="tile_color_correction">Chỉnh màu sắc</string>
+    <string name="tile_color_correction">Chỉnh màu</string>
     <string name="tile_reduce_brightness">Giảm độ sáng</string>
     <string name="tile_one_handed">Một tay</string>
-    <string name="tile_heads_up">Cửa sổ nổi</string>
-    <string name="tile_auto_sync">Tự động đồng bộ</string>
+    <string name="tile_heads_up">Thông báo nổi</string>
+    <string name="tile_auto_sync">Tự đồng bộ</string>
     <string name="tile_camera_privacy">Máy ảnh</string>
     <string name="tile_mic_privacy">Micrô</string>
     <string name="tile_work_profile">Hồ sơ công việc</string>
-    <string name="tile_usb_tether">Chia sẻ kết nối qua USB</string>
+    <string name="tile_usb_tether">Chia sẻ mạng USB</string>
     <string name="tile_dream">Trình bảo vệ màn hình</string>
-    <string name="tile_reading_mode">Chế độ đọc sách</string>
-    <string name="tile_power_share">Chia sẻ năng lượng</string>
-    <string name="tile_caffeine">Chất gây nghiện</string>
-    <string name="tile_vpn">Mạng riêng ảo</string>
-    <string name="tile_cast">Truyền</string>
-    <string name="tile_profiles">Cấu hình</string>
-    <string name="tile_smart_pixels">Điểm ảnh thông minh</string>
-    <string name="tile_screen_record">Ghi lại màn hình</string>
-    <string name="tile_screenshot">Chụp ảnh màn hình</string>
+    <string name="tile_reading_mode">Chế độ đọc</string>
+    <string name="tile_power_share">Chia sẻ pin</string>
+    <string name="tile_caffeine">Caffeine</string>
+    <string name="tile_vpn">VPN</string>
+    <string name="tile_cast">Truyền màn hình</string>
+    <string name="tile_profiles">Hồ sơ</string>
+    <string name="tile_smart_pixels">Smart Pixels</string>
+    <string name="tile_screen_record">Quay màn hình</string>
+    <string name="tile_screenshot">Chụp màn hình</string>
+
     <!-- Icon Idle Opacity -->
-    <string name="icon_idle_opacity_title">Độ mờ khi biểu tượng ở trạng thái chờ</string>
+    <string name="icon_idle_opacity_title">Độ mờ biểu tượng khi chờ</string>
+
     <!-- Auto DND -->
-    <string name="auto_dnd_title">Tự động bật không làm phiền</string>
-    <string name="auto_dnd_summary">Tự động bật không làm phiền khi đang trong trò chơi sẽ khôi phục lại khi chơi xong</string>
+    <string name="auto_dnd_title">Tự bật Không làm phiền</string>
+    <string name="auto_dnd_summary">Tự động bật Không làm phiền khi chơi game và khôi phục khi thoát</string>
+
     <!-- Controller Mapper -->
-    <string name="mapper_press_button">Nhấn một nút trên bộ điều khiển hoặc bàn phím\u2026</string>
+    <string name="mapper_press_button">Nhấn một nút trên tay cầm hoặc bàn phím\u2026</string>
     <string name="mapper_add_point">Thêm điểm chạm</string>
     <string name="mapper_delete_point">Xóa điểm chạm</string>
-    <string name="mapper_map_controls">Điều khiển bản đồ</string>
+    <string name="mapper_map_controls">Gán nút điều khiển</string>
+
     <!-- Content Descriptions (Accessibility) -->
+    <string name="cd_start_recording">Bắt đầu quay màn hình</string>
+    <string name="cd_stop_recording">Dừng quay màn hình</string>
+    <string name="cd_cancel_recording">Hủy đếm ngược quay màn hình</string>
     <string name="cd_reject">Từ chối</string>
-    <string name="cd_accept">Chấp nhận</string>
+    <string name="cd_accept">Nghe</string>
     <string name="cd_caller_photo">Ảnh người gọi</string>
     <string name="cd_dismiss">Bỏ qua</string>
-    <string name="cd_edit_tiles">Chỉnh sửa các mục</string>
+    <string name="cd_edit_tiles">Chỉnh sửa ô</string>
     <string name="cd_collapse">Thu gọn</string>
     <string name="cd_expand">Mở rộng</string>
+
     <!-- Game Optimization -->
-    <string name="game_optimization_title">Tối ưu khởi chạy</string>
+    <string name="game_optimization_title">Tối ưu khi mở game</string>
     <string name="game_memory_management_title">Quản lý bộ nhớ thông minh</string>
-    <string name="game_memory_management_summary">Tự động dọn sạch ứng dụng nền khi khởi chạy trò chơi</string>
+    <string name="game_memory_management_summary">Tự động dọn ứng dụng chạy nền khi mở trò chơi</string>
     <string name="game_cache_management_title">Quản lý bộ nhớ đệm</string>
-    <string name="game_cache_management_summary">Tối ưu bộ nhớ đệm trò chơi để rút ngắn thời gian tải</string>
-    <string name="game_memory_boosted">Bộ nhớ được tăng cường</string>
+    <string name="game_cache_management_summary">Tối ưu bộ nhớ đệm để game tải nhanh hơn</string>
+    <string name="game_memory_boosted">Đã giải phóng bộ nhớ</string>
+
     <!-- Game auto-detect -->
-    <string name="auto_game_detect_title">Tự động phát hiện trò chơi</string>
-    <string name="auto_game_detect_summary">Tự động thêm các ứng dụng được chỉ định trò chơi</string>
+    <string name="auto_game_detect_title">Tự phát hiện trò chơi</string>
+    <string name="auto_game_detect_summary">Tự động thêm các ứng dụng được nhà phát triển gắn nhãn trò chơi</string>
+
     <!-- Pulse bass haptics -->
-    <string name="pulse_bass_haptics_disabled_title">Disable pulse bass haptics</string>
-    <string name="pulse_bass_haptics_disabled_summary">Automatically disable pulse bass haptics if enabled</string>
+    <string name="pulse_bass_haptics_disabled_title">Tắt rung bass theo nhịp</string>
+    <string name="pulse_bass_haptics_disabled_summary">Tự động tắt rung bass theo nhịp nếu đang bật</string>
+     <!-- Crosshair -->
+    <string name="crosshair_settings_title">Tâm ngắm tùy chỉnh</string>
+    <string name="crosshair_settings_summary">Hiển thị tâm ngắm tùy chỉnh ở giữa màn hình</string>
+    <string name="tile_crosshair">Tâm ngắm</string>
+    <string name="crosshair_style_title">Kiểu tâm ngắm</string>
+    <string name="crosshair_style_entry">Kiểu %1$d</string>
+    <string name="crosshair_color_title">Màu tâm ngắm</string>
+    <string name="crosshair_color_green">Xanh lá</string>
+    <string name="crosshair_color_red">Đỏ</string>
+    <string name="crosshair_color_cyan">Xanh lơ</string>
+    <string name="crosshair_color_yellow">Vàng</string>
+    <string name="crosshair_color_white">Trắng</string>
+    <string name="crosshair_color_blue">Xanh dương</string>
+    <string name="crosshair_size_title">Kích thước</string>
+    <string name="crosshair_opacity_title">Độ mờ</string>
+    <string name="crosshair_offset_x_title">Độ lệch X</string>
+    <string name="crosshair_offset_y_title">Độ lệch Y</string>
+    <string name="crosshair_reset_position_title">Đặt lại vị trí</string>
+
+    <!-- Music Player -->
+    <string name="music_player_enabled_title">Điều khiển nhạc trong game</string>
+    <string name="music_player_enabled_summary">Hiển thị trình điều khiển nhạc trong thanh bên nổi</string>
+    <string name="no_music_playing">Không có nhạc đang phát</string>
+    <string name="tap_to_play">Nhấn để phát nhạc</string>
+    <string name="panel_live">Trực tiếp</string>
+    <string name="panel_controls">Điều khiển</string>
+    <string name="panel_ping">Ping DNS %1$s</string>
+    <string name="panel_ms">%1$d ms</string>
+    <string name="panel_mhz">%1$d MHz</string>
+    <string name="panel_temperature">%1$d °C</string>
+    <string name="panel_percent">%1$d%%</string>
+    <string name="panel_cpu">CPU</string>
+    <string name="panel_cpu_core">CPU %1$d</string>
+    <string name="panel_gpu">GPU</string>
+    <string name="panel_fps">FPS</string>
+    <string name="panel_ram">RAM</string>
+    <string name="panel_battery">Pin</string>
+    <string name="panel_cpu_details">Hiệu năng CPU</string>
+    <string name="panel_fps_details">Tốc độ khung hình</string>
+    <string name="panel_ram_details">Sử dụng bộ nhớ</string>
+    <string name="panel_battery_details">Pin trong phiên</string>
+    <string name="panel_back_to_live">Quay lại bảng game</string>
+    <string name="panel_next_core">Xem nhân CPU tiếp theo</string>
+    <string name="panel_cpu_tile_hint">Nhấn CPU để đổi nhân. Nhấn giữ để xem chi tiết.</string>
+    <string name="panel_current">Hiện tại</string>
+    <string name="panel_average">Trung bình</string>
+    <string name="panel_minimum">Tối thiểu</string>
+    <string name="panel_maximum">Tối đa</string>
+    <string name="panel_duration">Thời lượng phiên</string>
+    <string name="panel_cpu_usage">Mức sử dụng nhân</string>
+    <string name="panel_cpu_clock">Xung nhịp</string>
+    <string name="panel_cpu_offline">Ngoại tuyến</string>
+    <string name="panel_cpu_no_cores">Thiết bị không có dữ liệu nhân CPU.</string>
+    <string name="panel_cpu_waiting">Đang dò nhân CPU…</string>
+    <string name="panel_cpu_no_usage">Chưa có dữ liệu mức sử dụng.</string>
+    <string name="panel_cpu_compare">So sánh</string>
+    <string name="panel_cpu_remove_comparison">Bỏ so sánh</string>
+    <plurals name="panel_cpu_cores">
+        <item quantity="one">%1$d nhân CPU</item>
+        <item quantity="other">%1$d nhân CPU</item>
+    </plurals>
+    <string name="panel_cpu_window">Theo dõi tối đa 2 phút. Chọn một nhân bên dưới để xem chi tiết.</string>
+    <string name="panel_fps_value">%1$.1f FPS</string>
+    <string name="panel_fps_history">FPS trực tiếp</string>
+    <string name="panel_fps_waiting">Đang chờ dữ liệu khung hình</string>
+    <string name="panel_fps_dips">Điểm tụt FPS</string>
+    <string name="panel_fps_drop_legend" formatted="false">Giảm tối thiểu 20% và 5 FPS so với các mẫu gần đây</string>
+    <string name="panel_fps_session">Dữ liệu FPS phiên</string>
+    <string name="panel_fps_recent_range">Biên độ 10 giây: %1$.1f–%2$.1f FPS</string>
+    <string name="panel_frame_interval">Khoảng cách khung hình ước tính</string>
+    <string name="panel_frame_interval_value">%1$.1f ms</string>
+    <string name="panel_frame_interval_unavailable">Chưa có ước tính khoảng cách khung hình.</string>
+    <string name="panel_frame_interval_note">Tính từ FPS ghi nhận. Không có dữ liệu thời gian từng khung hình và frame pacing.</string>
+    <string name="panel_ram_history">RAM sử dụng trong phiên</string>
+    <string name="panel_ram_current">Bộ nhớ thiết bị</string>
+    <string name="panel_ram_used">Đã dùng</string>
+    <string name="panel_ram_available">Khả dụng</string>
+    <string name="panel_ram_total">Tổng</string>
+    <string name="panel_ram_peak">Cao nhất phiên</string>
+    <string name="panel_ram_low">Android đang báo bộ nhớ thấp.</string>
+    <string name="panel_ram_unavailable">Chưa có dữ liệu bộ nhớ.</string>
+    <string name="panel_ram_source">Bộ nhớ đã dùng bằng tổng RAM trừ đi dung lượng Android báo khả dụng.</string>
+    <string name="panel_battery_start">Mức pin bắt đầu</string>
+    <string name="panel_battery_drain">Lượng pin đã hao</string>
+    <string name="panel_battery_points">%1$d pp</string>
+    <string name="panel_battery_rate">Tốc độ hao ước tính</string>
+    <string name="panel_battery_rate_value">≈ %1$.1f pp/giờ</string>
+    <string name="panel_battery_rate_note">Tốc độ được tính sau 10 phút rút sạc và hao ít nhất 2 điểm phần trăm.</string>
+    <string name="panel_battery_discharge_note">Mức giảm nguyên điểm phần trăm do thiết bị báo khi không cắm sạc.</string>
+    <string name="panel_battery_partial">Thời gian cắm sạc và khoảng gián đoạn dữ liệu pin được loại khỏi lượng hao ghi nhận.</string>
+    <string name="panel_battery_plugged">Đang cắm nguồn ngoài</string>
+    <string name="panel_battery_history">Mức pin trong phiên</string>
+    <string name="panel_battery_waiting">Chưa có dữ liệu mức pin.</string>
+    <string name="panel_chart_sample">%1$s · %2$s</string>
+    <string name="panel_chart_comparison">%1$s / %2$s</string>
+    <string name="panel_chart_readings">Mẫu biểu đồ hiệu năng</string>
+    <string name="panel_chart_previous_sample">Mẫu trước</string>
+    <string name="panel_chart_next_sample">Mẫu sau</string>
+    <string name="panel_play">Phát</string>
+    <string name="panel_pause">Tạm dừng</string>
+    <string name="panel_next">Bài tiếp theo</string>
+    <string name="panel_previous">Bài trước</string>
 </resources>
