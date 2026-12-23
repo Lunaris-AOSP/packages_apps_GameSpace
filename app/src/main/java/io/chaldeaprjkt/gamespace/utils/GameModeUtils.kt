@@ -15,7 +15,9 @@
  */
 package io.chaldeaprjkt.gamespace.utils
 
+import android.app.ActivityManager
 import android.app.GameManager
+import android.app.IGameManagerService
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -35,6 +37,11 @@ import io.chaldeaprjkt.gamespace.data.UserGame
 import javax.inject.Inject
 
 class GameModeUtils @Inject constructor(private val context: Context) {
+
+    private val gameService: IGameManagerService
+        get() = IGameManagerService.Stub.asInterface(
+            ServiceManager.getServiceOrThrow(Context.GAME_SERVICE)
+        )
 
     private var manager: GameManager? = null
     var activeGame: UserGame? by mutableStateOf(null)
@@ -86,6 +93,34 @@ class GameModeUtils @Inject constructor(private val context: Context) {
             .apply { add(data) }
 
         return data
+    }
+
+    fun isLowResolution(packageName: String): Boolean =
+        gameService.getResolutionScalingFactor(
+            packageName, GameManager.GAME_MODE_STANDARD, context.userId
+        ) > 0f
+
+    fun setLowResolution(
+        packageName: String,
+        systemSettings: SystemSettings,
+        enabled: Boolean,
+    ): Boolean {
+        if (isLowResolution(packageName) == enabled) return false
+        val service = gameService
+        val scale = if (enabled) LOW_RESOLUTION_SCALE else SCALE_DISABLED
+        listOf(
+            GameManager.GAME_MODE_STANDARD,
+            GameManager.GAME_MODE_PERFORMANCE,
+            GameManager.GAME_MODE_BATTERY,
+        ).forEach {
+            service.updateResolutionScalingFactor(packageName, it, scale, context.userId)
+        }
+        val mode = systemSettings.userGames.firstOrNull { it.packageName == packageName }?.mode
+            ?: defaultPreferredMode
+        service.setGameMode(packageName, mode, context.userId)
+        context.getSystemService(ActivityManager::class.java)
+            .forceStopPackageAsUser(packageName, context.userId)
+        return true
     }
 
     fun setupBatteryMode(enable: Boolean) {
@@ -171,6 +206,8 @@ class GameModeUtils @Inject constructor(private val context: Context) {
         const val DRIVER_CHOICE_ANGLE = "angle"
         const val DRIVER_CHOICE_NATIVE = "native"
         private const val VULKAN_1_0 = 0x00400000
+        private const val LOW_RESOLUTION_SCALE = 0.7f
+        private const val SCALE_DISABLED = -1f
 
         fun Context.describeGameMode(mode: Int) =
             resources.getStringArray(R.array.game_mode_names).getOrNull(mode)

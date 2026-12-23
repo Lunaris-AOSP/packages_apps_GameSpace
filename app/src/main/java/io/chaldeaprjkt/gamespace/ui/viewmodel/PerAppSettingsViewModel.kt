@@ -101,6 +101,7 @@ class PerAppSettingsViewModel @Inject constructor(
     fun unregisterGame() {
         gameModeUtils.setAngleDriverChoice(packageName, GameModeUtils.DRIVER_CHOICE_DEFAULT)
         vulkanDriverManager.setDriver(packageName, null)
+        gameModeUtils.setLowResolution(packageName, systemSettings, false)
         val games = systemSettings.userGames.toMutableList()
         games.removeIf { it.packageName == packageName }
         systemSettings.userGames = games

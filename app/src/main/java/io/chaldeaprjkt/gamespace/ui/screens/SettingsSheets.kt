@@ -215,6 +215,8 @@ fun GameOptionsSheet(
         remember(game.packageName) {
             mutableStateOf(viewModel.getAngleDriverChoice(game.packageName))
         }
+    var lowResolution by
+        remember(game.packageName) { mutableStateOf(viewModel.isLowResolution(game.packageName)) }
     val hasAngle = remember(game.packageName) { viewModel.angleFeatureAvailable }
     val modes = listOf(1 to gameModeLabel(1), 2 to gameModeLabel(2), 3 to gameModeLabel(3))
     val drivers =
@@ -266,6 +268,14 @@ fun GameOptionsSheet(
                     gameModeLabel(game.mode),
                 ) {
                     modeDialog = true
+                }
+                SettingsToggle(
+                    stringResource(R.string.low_resolution_title),
+                    stringResource(R.string.low_resolution_summary),
+                    lowResolution,
+                ) {
+                    viewModel.updateLowResolution(game.packageName, it)
+                    lowResolution = it
                 }
                 if (hasAngle) {
                     SettingsAction(

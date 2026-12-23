@@ -563,6 +563,7 @@ constructor(
         if (info?.category == ApplicationInfo.CATEGORY_GAME) updateDeniedList(packageName, true)
         gameModeUtils.setAngleDriverChoice(packageName, GameModeUtils.DRIVER_CHOICE_DEFAULT)
         vulkanDriverManager.setDriver(packageName, null)
+        gameModeUtils.setLowResolution(packageName, systemSettings, false)
         systemSettings.userGames =
             systemSettings.userGames.filterNot { it.packageName == packageName }
         gameModeUtils.setIntervention(packageName, null)
@@ -591,6 +592,14 @@ constructor(
     fun updateGameMode(packageName: String, mode: Int) {
         gameModeUtils.setGameModeFor(packageName, systemSettings, mode)
         loadRegisteredGames()
+    }
+
+    fun isLowResolution(packageName: String): Boolean = gameModeUtils.isLowResolution(packageName)
+
+    fun updateLowResolution(packageName: String, enabled: Boolean) {
+        if (gameModeUtils.setLowResolution(packageName, systemSettings, enabled)) {
+            showToast(R.string.low_resolution_restart)
+        }
     }
 
     val angleFeatureAvailable: Boolean

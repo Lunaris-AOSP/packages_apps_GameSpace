@@ -24,6 +24,9 @@
     <string name="game_driver_default">Default</string>
     <string name="game_driver_angle" translatable="false">ANGLE</string>
     <string name="game_driver_native">Native</string>
+    <string name="low_resolution_title">Lower resolution</string>
+    <string name="low_resolution_summary">Run at 70% resolution. Can be smoother, but looks less sharp. Changing this closes the game</string>
+    <string name="low_resolution_restart">Resolution changed. Reopen the game to use it</string>
     <string name="vulkan_drivers_title">Vulkan drivers</string>
     <string name="vulkan_drivers_summary">Import Turnip drivers to use in your games</string>
     <string name="vulkan_drivers_warning">Import a Turnip driver as a ZIP or SO file, then choose it in a game\'s options. Drivers run inside the game, so only import files you trust.</string>
