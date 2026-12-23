@@ -65,17 +65,13 @@ class GameModeUtils @Inject constructor(private val context: Context) {
         activeGame = setGameModeFor(packageName, systemSettings, mode)
     }
 
-    // Not saved, so the game's own mode comes back on the next launch
     fun applySessionGameMode(mode: Int): Boolean {
         val game = activeGame ?: return false
         if (game.mode == mode) return false
         val manager = manager ?: return false
-        // The framework silently ignores apps it doesn't treat as games and modes a game opted out of
         val applied = runCatching {
-            mode in manager.getAvailableGameModes(game.packageName) && run {
-                manager.setGameMode(game.packageName, mode)
-                manager.getGameMode(game.packageName) == mode
-            }
+            manager.setGameMode(game.packageName, mode)
+            manager.getGameMode(game.packageName) == mode
         }.getOrDefault(false)
         if (!applied) return false
         activeGame = game.copy(mode = mode)
